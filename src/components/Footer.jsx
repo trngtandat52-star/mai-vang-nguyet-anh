@@ -74,7 +74,7 @@ export default function Footer() {
         </div>
 
         <div className="mt-8 pt-6 border-t border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500">
-          <span>© {new Date().getFullYear()} {GARDEN_INFO.brandName}.</span>
+          <span>© 2026 {GARDEN_INFO.brandName}.</span>
           <button
             onClick={scrollToTop}
             className="inline-flex items-center gap-1 text-stone-400 hover:text-white"
