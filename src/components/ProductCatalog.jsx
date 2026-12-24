@@ -1,9 +1,16 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { CATEGORIES, GARDEN_INFO } from "@/data/maiData";
 import ProductCard from "./ProductCard";
-import { Search, X, RotateCcw, ChevronDown } from "lucide-react";
+import {
+  Search,
+  X,
+  RotateCcw,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 
 export default function ProductCatalog({
   products = [],
@@ -17,7 +24,7 @@ export default function ProductCatalog({
   const [priceFilter, setPriceFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("featured");
-  const [visibleCount, setVisibleCount] = useState(12);
+  const sliderRef = useRef(null);
 
   const priceOptions = [
     { id: "all", label: "Tất cả mức giá" },
@@ -85,8 +92,6 @@ export default function ProductCatalog({
       });
   }, [products, selectedCategory, searchQuery, priceFilter, statusFilter, sortBy]);
 
-  const displayedProducts = filteredProducts.slice(0, visibleCount);
-
   const getCategoryCount = (catId) => {
     if (catId === "all") return products.length;
     return products.filter(
@@ -102,7 +107,16 @@ export default function ProductCatalog({
     setPriceFilter("all");
     setStatusFilter("all");
     setSortBy("featured");
-    setVisibleCount(12);
+    if (sliderRef.current) sliderRef.current.scrollTo({ left: 0, behavior: "smooth" });
+  };
+
+  const scrollSlider = (direction) => {
+    if (!sliderRef.current) return;
+    const distance = Math.max(sliderRef.current.clientWidth * 0.85, 300);
+    sliderRef.current.scrollBy({
+      left: direction === "right" ? distance : -distance,
+      behavior: "smooth",
+    });
   };
 
   const hasActiveFilter =
@@ -121,7 +135,7 @@ export default function ProductCatalog({
               Danh sách cây mai
             </h2>
             <p className="text-sm text-stone-500 mt-1">
-              {filteredProducts.length} sản phẩm
+              {filteredProducts.length} sản phẩm · Lướt sang phải để xem thêm
             </p>
           </div>
 
@@ -133,7 +147,7 @@ export default function ProductCatalog({
                   key={cat.id}
                   onClick={() => {
                     setSelectedCategory(cat.id);
-                    setVisibleCount(12);
+                    if (sliderRef.current) sliderRef.current.scrollTo({ left: 0, behavior: "smooth" });
                   }}
                   className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
                     isActive
@@ -229,9 +243,9 @@ export default function ProductCatalog({
           )}
         </div>
 
-        {/* Product Grid */}
+        {/* 2-Row Horizontal Product Slider */}
         {isLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+          <div className="grid grid-rows-2 grid-flow-col auto-cols-[68%] sm:auto-cols-[44%] md:auto-cols-[31%] lg:auto-cols-[23.8%] gap-3 sm:gap-4 overflow-x-auto pb-3">
             {[...Array(8)].map((_, i) => (
               <div
                 key={i}
@@ -247,33 +261,50 @@ export default function ProductCatalog({
             ))}
           </div>
         ) : filteredProducts.length > 0 ? (
-          <>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
-              {displayedProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onViewDetails={onViewDetails}
-                  isWishlisted={wishlist.includes(product.id)}
-                  onToggleWishlist={onToggleWishlist}
-                />
-              ))}
-            </div>
-
-            {visibleCount < filteredProducts.length && (
-              <div className="mt-8 text-center">
+          <div>
+            {/* Scroll Controls */}
+            <div className="flex items-center justify-between mb-3">
+              <span className="text-xs text-stone-500">
+                Vuốt ngang hoặc bấm mũi tên để xem thêm cây
+              </span>
+              <div className="flex items-center gap-1.5">
                 <button
-                  onClick={() => setVisibleCount((prev) => prev + 8)}
-                  className="inline-flex items-center gap-1.5 bg-white hover:bg-stone-50 text-stone-800 text-sm font-medium px-6 py-2.5 rounded-lg border border-stone-300 transition-colors"
+                  type="button"
+                  onClick={() => scrollSlider("left")}
+                  aria-label="Lướt sang trái"
+                  className="w-8 h-8 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 flex items-center justify-center transition-colors"
                 >
-                  <span>
-                    Xem thêm ({filteredProducts.length - visibleCount} cây)
-                  </span>
-                  <ChevronDown className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSlider("right")}
+                  aria-label="Lướt sang phải"
+                  className="w-8 h-8 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 flex items-center justify-center transition-colors"
+                >
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
-            )}
-          </>
+            </div>
+
+            <div
+              ref={sliderRef}
+              className={`grid ${
+                filteredProducts.length > 1 ? "grid-rows-2" : "grid-rows-1"
+              } grid-flow-col auto-cols-[68%] sm:auto-cols-[44%] md:auto-cols-[31%] lg:auto-cols-[23.8%] gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-3 scroll-smooth`}
+            >
+              {filteredProducts.map((product) => (
+                <div key={product.id} className="snap-start h-full">
+                  <ProductCard
+                    product={product}
+                    onViewDetails={onViewDetails}
+                    isWishlisted={wishlist.includes(product.id)}
+                    onToggleWishlist={onToggleWishlist}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
         ) : (
           <div className="bg-white rounded-xl p-10 text-center max-w-md mx-auto border border-stone-200">
             <h3 className="text-base font-semibold text-stone-900 mb-1.5">
