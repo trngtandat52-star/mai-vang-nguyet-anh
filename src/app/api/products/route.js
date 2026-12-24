@@ -45,8 +45,8 @@ export async function GET() {
 
     if (!isSupabaseConfigured()) {
       return NextResponse.json(
-        { success: false, error: "Dịch vụ lưu trữ dữ liệu chưa được cấu hình." },
-        { status: 503, headers: { "Cache-Control": "no-store" } }
+        { success: true, products: getLocalProducts(), source: "static-json" },
+        { headers: { "Cache-Control": "no-store" } }
       );
     }
 

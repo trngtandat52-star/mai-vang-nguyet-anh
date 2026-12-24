@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { PRODUCTS, GARDEN_INFO } from "@/data/maiData";
+import { GARDEN_INFO } from "@/data/maiData";
 import { checkAdminSession, loginAdmin, logoutAdmin } from "@/lib/adminClient";
 import {
   Lock,
@@ -11,7 +11,6 @@ import {
   Trash2,
   Search,
   ArrowLeft,
-  RefreshCw,
   LogOut,
   Eye,
   AlertCircle,
@@ -198,14 +197,6 @@ export default function AdminPage() {
     }
   };
 
-  const handleResetToDefault = async () => {
-    if (confirm("Khôi phục toàn bộ danh sách sản phẩm về mẫu mặc định ban đầu?")) {
-      if (await persistProducts(PRODUCTS)) {
-        showToast("Đã khôi phục danh sách gốc.");
-      }
-    }
-  };
-
   const metrics = useMemo(() => {
     const total = products.length;
     const inStock = products.filter((p) => p.status === "in_stock").length;
@@ -347,15 +338,6 @@ export default function AdminPage() {
               <Eye className="w-4 h-4" />
               <span className="hidden sm:inline">Xem web</span>
             </Link>
-
-            <button
-              onClick={handleResetToDefault}
-              title="Khôi phục danh sách gốc"
-              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-stone-600 text-xs sm:text-sm font-medium rounded-lg border border-stone-300 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span className="hidden md:inline">Khôi phục</span>
-            </button>
 
             <button
               onClick={handleLogout}
