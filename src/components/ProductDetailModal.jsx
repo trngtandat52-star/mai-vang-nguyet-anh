@@ -163,21 +163,11 @@ export default function ProductDetailModal({
                   </h2>
 
                   {/* Price Block */}
-                  <div className="bg-stone-50 rounded-2xl p-4 border border-stone-100 mb-6 flex items-baseline justify-between">
-                    <div>
-                      <span className="text-xs text-stone-500 block">Giá bán trực tiếp tại vườn:</span>
-                      <span className="text-2xl sm:text-3xl font-extrabold text-amber-700">
-                        {product.priceFormatted}
-                      </span>
-                    </div>
-                    {product.originalPrice && (
-                      <div className="text-right">
-                        <span className="text-xs text-stone-400 block">Giá niêm yết:</span>
-                        <span className="text-sm text-stone-400 line-through">
-                          {product.originalPrice}
-                        </span>
-                      </div>
-                    )}
+                  <div className="bg-stone-50 rounded-2xl p-4 border border-stone-100 mb-6">
+                    <span className="text-xs text-stone-500 block">Giá bán tại vườn:</span>
+                    <span className="text-2xl sm:text-3xl font-extrabold text-amber-700">
+                      {product.priceFormatted}
+                    </span>
                   </div>
 
                   {/* Technical Specifications Table */}

@@ -1,63 +1,61 @@
 "use client";
 
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { PRODUCTS, CATEGORIES, GARDEN_INFO } from "@/data/maiData";
+import { PRODUCTS, GARDEN_INFO } from "@/data/maiData";
 import { checkAdminSession, loginAdmin, logoutAdmin } from "@/lib/adminClient";
 import {
   Lock,
   Plus,
   Edit2,
   Trash2,
-  CheckCircle,
-  Clock,
-  Ban,
   Search,
-  Filter,
   ArrowLeft,
   RefreshCw,
   LogOut,
-  Save,
-  X,
-  Sparkles,
-  TreePine,
-  DollarSign,
-  Package,
-  Layers,
   Eye,
-  ShieldCheck,
   AlertCircle,
-  Camera,
   UploadCloud,
-  ImageIcon,
-  Loader2
 } from "lucide-react";
-
-const SAMPLE_IMAGES = [
-  { url: "/images/mai_ghep_nho.jpg", label: "Mai Ghép Nhỏ Để Bàn" },
-  { url: "/images/mai_cuc_thohuong.jpg", label: "Mai Cúc Thọ Hương" },
-  { url: "/images/mai_cam_thach.jpg", label: "Mai Đột Biến Cẩm Thạch" },
-  { url: "/images/mai_giao_thuduc.jpg", label: "Mai Giảo Siêu Bông" },
-  { url: "/images/mai_mini_table.jpg", label: "Mai Mini Để Bàn" },
-  { url: "/images/mai_bonsai_bay.jpg", label: "Mai Bonsai Dáng Bay" },
-  { url: "/images/mai_bonsai_long.jpg", label: "Mai Dáng Long Mini" },
-  { url: "/images/mai_the_nghe_thuat.jpg", label: "Mai Thế Nghệ Thuật" },
-  { url: "/images/mai_nguyen_thuy.jpg", label: "Mai Nguyên Thủy 5 Cánh" }
-];
 
 export default function AdminPage() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [loginError, setLoginError] = useState("");
-  const [products, setProducts] = useState(PRODUCTS);
+  const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [toastMessage, setToastMessage] = useState("");
+  const [editingDepositId, setEditingDepositId] = useState(null);
+  const [depositTimeInput, setDepositTimeInput] = useState("");
+  const [depositUntilInput, setDepositUntilInput] = useState("");
 
+  const getNowDateTimeLocal = () => {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
 
+  const formatDepositDisplay = (value) => {
+    if (!value) return "";
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return value;
+    return d.toLocaleString("vi-VN", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  };
 
-  // Check login session on mount
+  const isDepositExpired = (value) => {
+    if (!value) return false;
+    const d = new Date(value);
+    return !Number.isNaN(d.getTime()) && d.getTime() < Date.now();
+  };
+
   useEffect(() => {
     checkAdminSession()
       .then(setIsAuthenticated)
@@ -71,7 +69,10 @@ export default function AdminPage() {
             ...p,
             category: p.category === "giong-moi" ? "giong-moi" : "mai-giao",
             categories: [p.category === "giong-moi" ? "giong-moi" : "mai-giao"],
-            categoryName: p.category === "giong-moi" ? "Mai Giống Mới & Đột Biến" : "Các loại Mai Giảo"
+            categoryName:
+              p.category === "giong-moi"
+                ? "Mai Giống Mới & Đột Biến"
+                : "Các loại Mai Giảo",
           }));
           setProducts(cleaned);
           try {
@@ -84,43 +85,41 @@ export default function AdminPage() {
 
   const showToast = (msg) => {
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(""), 3500);
+    setTimeout(() => setToastMessage(""), 3200);
   };
 
   const handleLogin = async (e) => {
     e.preventDefault();
     try {
-    await loginAdmin(pinInput);
-    setIsAuthenticated(true);
-    setPinInput("");
-    setLoginError("");
+      await loginAdmin(pinInput);
+      setIsAuthenticated(true);
+      setPinInput("");
+      setLoginError("");
     } catch (error) {
-    setLoginError(error.message);
+      setLoginError(error.message);
     }
   };
 
   const handleLogout = async () => {
     try {
-    await logoutAdmin();
-    setIsAuthenticated(false);
+      await logoutAdmin();
+      setIsAuthenticated(false);
     } catch (error) {
-    showToast(error.message);
+      showToast(error.message);
     }
   };
 
-  // Save products to both API and localStorage
   const persistProducts = async (newList) => {
     try {
       const response = await fetch("/api/products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ products: newList })
+        body: JSON.stringify({ products: newList }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) {
         throw new Error(result.error || "Không lưu được sản phẩm.");
       }
-
       setProducts(newList);
       try {
         localStorage.setItem("mai_products_data", JSON.stringify(newList));
@@ -133,64 +132,104 @@ export default function AdminPage() {
     }
   };
 
-  // Quick Status Toggle
   const handleQuickStatusChange = async (productId, newStatus) => {
+    const nowStr = getNowDateTimeLocal();
+    const targetItem = products.find((item) => item.id === productId);
     const updated = products.map((item) => {
       if (item.id === productId) {
         let statusText = "Còn hàng";
         if (newStatus === "reserved") statusText = "Đang cọc";
         if (newStatus === "sold") statusText = "Đã bán";
-        return { ...item, status: newStatus, statusText };
+        return {
+          ...item,
+          status: newStatus,
+          statusText,
+          depositTime: newStatus === "reserved" ? item.depositTime || nowStr : "",
+          depositUntil: newStatus === "reserved" ? item.depositUntil || "" : "",
+        };
       }
       return item;
     });
-    if (await persistProducts(updated)) showToast("Đã cập nhật trạng thái cây!");
-  };
 
-  // Delete Product
-  const handleDeleteProduct = async (product) => {
-    if (confirm(`Bạn có chắc chắn muốn xóa cây [${product.code}] ${product.name}?`)) {
-      const updated = products.filter((item) => item.id !== product.id);
-      if (await persistProducts(updated)) showToast(`Đã xóa cây [${product.code}] thành công!`);
+    if (await persistProducts(updated)) {
+      if (newStatus === "reserved") {
+        setEditingDepositId(productId);
+        setDepositTimeInput(targetItem?.depositTime || nowStr);
+        setDepositUntilInput(targetItem?.depositUntil || "");
+        showToast("Đã chuyển sang Đang cọc.");
+      } else {
+        if (editingDepositId === productId) setEditingDepositId(null);
+        showToast("Đã cập nhật trạng thái.");
+      }
     }
   };
 
-  // Reset to default sample
+  const openDepositEditor = (item) => {
+    setEditingDepositId(item.id);
+    setDepositTimeInput(item.depositTime || getNowDateTimeLocal());
+    setDepositUntilInput(item.depositUntil || "");
+  };
+
+  const handleSaveDepositTime = async (productId) => {
+    const updated = products.map((item) => {
+      if (item.id === productId) {
+        return {
+          ...item,
+          status: "reserved",
+          statusText: "Đang cọc",
+          depositTime: depositTimeInput || getNowDateTimeLocal(),
+          depositUntil: depositUntilInput || "",
+        };
+      }
+      return item;
+    });
+    if (await persistProducts(updated)) {
+      setEditingDepositId(null);
+      showToast("Đã lưu thời gian cọc.");
+    }
+  };
+
+  const handleDeleteProduct = async (product) => {
+    if (confirm(`Xóa cây [${product.code}] ${product.name}?`)) {
+      const updated = products.filter((item) => item.id !== product.id);
+      if (await persistProducts(updated)) {
+        showToast(`Đã xóa [${product.code}].`);
+      }
+    }
+  };
+
   const handleResetToDefault = async () => {
     if (confirm("Khôi phục toàn bộ danh sách sản phẩm về mẫu mặc định ban đầu?")) {
-      if (await persistProducts(PRODUCTS)) showToast("Đã khôi phục danh sách sản phẩm gốc!");
+      if (await persistProducts(PRODUCTS)) {
+        showToast("Đã khôi phục danh sách gốc.");
+      }
     }
   };
 
-
-
-  // Metrics
   const metrics = useMemo(() => {
     const total = products.length;
     const inStock = products.filter((p) => p.status === "in_stock").length;
     const reserved = products.filter((p) => p.status === "reserved").length;
     const sold = products.filter((p) => p.status === "sold").length;
-    const totalValue = products.reduce((sum, p) => sum + p.price, 0);
+    const totalValue = products.reduce((sum, p) => sum + (Number(p.price) || 0), 0);
     return {
       total,
       inStock,
       reserved,
       sold,
-      totalValueFormatted: new Intl.NumberFormat("vi-VN").format(totalValue) + " đ"
+      totalValueFormatted: new Intl.NumberFormat("vi-VN").format(totalValue) + " đ",
     };
   }, [products]);
 
-  // Filtered products list in table
   const displayedList = useMemo(() => {
     return products.filter((item) => {
       if (categoryFilter !== "all") {
         const matchPrimary = item.category === categoryFilter;
-        const matchSecondary = Array.isArray(item.categories) && item.categories.includes(categoryFilter);
+        const matchSecondary =
+          Array.isArray(item.categories) && item.categories.includes(categoryFilter);
         if (!matchPrimary && !matchSecondary) return false;
       }
-      if (statusFilter !== "all" && item.status !== statusFilter) {
-        return false;
-      }
+      if (statusFilter !== "all" && item.status !== statusFilter) return false;
       if (searchQuery.trim() !== "") {
         const q = searchQuery.toLowerCase().trim();
         const matchCode = item.code?.toLowerCase().includes(q);
@@ -202,64 +241,59 @@ export default function AdminPage() {
     });
   }, [products, categoryFilter, statusFilter, searchQuery]);
 
-  // If not logged in, show login form
+  // Login screen
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-stone-900 flex items-center justify-center p-4">
-        <div className="w-full max-w-md bg-stone-950 border border-amber-500/30 rounded-3xl p-5 sm:p-8 shadow-2xl relative overflow-hidden">
-          <div className="absolute -top-20 -right-20 w-44 h-44 bg-amber-500/20 rounded-full blur-3xl pointer-events-none" />
-
-          <div className="text-center mb-8 relative z-10">
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center mx-auto mb-4 shadow-lg text-2xl border-2 border-amber-300">
-              🌸
-            </div>
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-              TRANG QUẢN TRỊ VƯỜN MAI
+      <div className="min-h-screen bg-[#FAF9F6] flex items-center justify-center p-4">
+        <div className="w-full max-w-sm bg-white border border-stone-200 rounded-xl p-6 sm:p-7">
+          <div className="mb-6">
+            <h1 className="text-lg font-bold text-stone-900">
+              Đăng nhập quản trị
             </h1>
-            <p className="text-xs text-amber-300/80 font-medium mt-1">
-              {GARDEN_INFO.brandName} (Bến Tre)
+            <p className="text-xs text-stone-500 mt-1">
+              {GARDEN_INFO.brandName}
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4 relative z-10">
+          <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-stone-300 uppercase mb-2">
-                Mật mã quản trị
+              <label className="block text-xs font-medium text-stone-700 mb-1.5">
+                Mật khẩu quản trị
               </label>
               <div className="relative">
-                <Lock className="w-4 h-4 text-amber-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Lock className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
-                  placeholder="Nhập mật khẩu quản trị"
-                  className="w-full pl-10 pr-4 py-3 bg-stone-900 border border-stone-700 focus:border-amber-500 rounded-xl text-white text-sm outline-none transition-colors"
+                  placeholder="Nhập mật khẩu..."
+                  className="w-full pl-9 pr-3 py-2.5 bg-white border border-stone-300 focus:border-stone-500 rounded-lg text-stone-900 text-sm outline-none"
                   autoFocus
                 />
               </div>
               {loginError && (
-                <p className="text-xs text-rose-400 mt-2 flex items-center gap-1">
-                  <AlertCircle className="w-3.5 h-3.5" />
-                  {loginError}
+                <p className="text-xs text-rose-600 mt-2 flex items-center gap-1">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{loginError}</span>
                 </p>
               )}
             </div>
 
             <button
               type="submit"
-              className="w-full py-3 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-stone-950 font-black rounded-xl text-sm transition-all shadow-lg shadow-amber-500/20 active:scale-95"
+              className="w-full py-2.5 bg-stone-900 hover:bg-stone-800 text-white font-medium rounded-lg text-sm transition-colors"
             >
-              Đăng Nhập Quản Trị
+              Đăng nhập
             </button>
           </form>
 
-          <div className="mt-6 pt-6 border-t border-stone-800 text-center">
+          <div className="mt-5 pt-4 border-t border-stone-100">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs text-stone-400 hover:text-amber-400 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-900"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Quay về trang bán hàng</span>
+              <span>Quay về trang chủ</span>
             </Link>
           </div>
         </div>
@@ -268,156 +302,118 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F4F0] text-stone-900 font-sans pb-16">
-      {/* Toast Notification */}
+    <div className="min-h-screen bg-[#FAF9F6] text-stone-900 pb-14">
+      {/* Toast */}
       {toastMessage && (
-        <div className="fixed top-5 right-5 z-50 bg-emerald-900 text-amber-300 px-5 py-3 rounded-2xl shadow-2xl border border-amber-400/40 text-sm font-bold flex items-center gap-2 animate-bounce">
-          <CheckCircle className="w-4 h-4 text-emerald-400" />
-          <span>{toastMessage}</span>
+        <div className="fixed bottom-4 right-4 z-50 bg-stone-900 text-white px-4 py-2.5 rounded-lg shadow-md text-sm">
+          {toastMessage}
         </div>
       )}
 
-      {/* Admin Top Navigation */}
-      <header className="bg-stone-950 text-white sticky top-0 z-30 border-b border-amber-500/30 shadow-md">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-amber-500 flex items-center justify-center text-lg text-stone-950 font-bold border border-amber-300">
-              🌸
-            </div>
-            <div>
-              <span className="block text-sm sm:text-base font-extrabold text-white tracking-tight">
-                {GARDEN_INFO.name} – QUẢN TRỊ VƯỜN
-              </span>
-              <span className="block text-[11px] text-amber-400 font-medium">
-                Cập nhật cây, giá bán & tình trạng tức thì
-              </span>
-            </div>
+      {/* Header */}
+      <header className="bg-white border-b border-stone-200 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-base font-bold text-stone-900">
+              Quản trị vườn mai
+            </h1>
+            <p className="text-xs text-stone-500">
+              {GARDEN_INFO.brandName}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-start sm:justify-end gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/admin/them-cay"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-stone-900 hover:bg-stone-800 text-white text-xs sm:text-sm font-medium rounded-lg transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Thêm Cây</span>
+              <Plus className="w-4 h-4" />
+              <span>Thêm cây</span>
             </Link>
 
             <Link
               href="/admin/up-hinh"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-violet-600 to-purple-700 hover:from-violet-700 hover:to-purple-800 text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-medium rounded-lg border border-stone-300 transition-colors"
             >
-              <UploadCloud className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Thư Viện Ảnh</span>
-              <span className="sm:hidden">Ảnh</span>
+              <UploadCloud className="w-4 h-4" />
+              <span>Thư viện ảnh</span>
             </Link>
 
             <Link
               href="/"
               target="_blank"
-              title="Xem Trang Web"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold rounded-xl border border-stone-700 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-medium rounded-lg border border-stone-300 transition-colors"
             >
-              <Eye className="w-3.5 h-3.5 text-amber-400" />
-              <span className="hidden sm:inline">Xem Trang Web</span>
+              <Eye className="w-4 h-4" />
+              <span className="hidden sm:inline">Xem web</span>
             </Link>
 
             <button
               onClick={handleResetToDefault}
-              title="Khôi phục danh sách gốc nếu cần"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-medium rounded-xl border border-stone-700 transition-colors"
+              title="Khôi phục danh sách gốc"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-stone-600 text-xs sm:text-sm font-medium rounded-lg border border-stone-300 transition-colors"
             >
-              <RefreshCw className="w-3.5 h-3.5 text-stone-400" />
-              <span className="hidden md:inline">Khôi Phục Gốc</span>
+              <RefreshCw className="w-4 h-4" />
+              <span className="hidden md:inline">Khôi phục</span>
             </button>
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-rose-950/60 hover:bg-rose-900 text-rose-300 text-xs font-bold rounded-xl border border-rose-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-stone-600 hover:text-rose-600 hover:bg-rose-50 text-xs sm:text-sm font-medium rounded-lg transition-colors"
             >
-              <LogOut className="w-3.5 h-3.5" />
+              <LogOut className="w-4 h-4" />
               <span>Thoát</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Content Area */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4 mb-8">
-          <div className="bg-white p-4 rounded-2xl border border-stone-200/90 shadow-sm">
-            <div className="flex items-center justify-between text-stone-500 mb-2">
-              <span className="text-xs font-bold uppercase">Tổng cây</span>
-              <Package className="w-4 h-4 text-stone-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-stone-900">
-              {metrics.total}
-            </div>
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
+        {/* Metrics */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div className="bg-white p-4 rounded-xl border border-stone-200">
+            <p className="text-xs text-stone-500">Tổng cây</p>
+            <p className="text-2xl font-bold text-stone-900 mt-1">{metrics.total}</p>
           </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-stone-200/90 shadow-sm">
-            <div className="flex items-center justify-between text-emerald-700 mb-2">
-              <span className="text-xs font-bold uppercase">Còn hàng</span>
-              <CheckCircle className="w-4 h-4 text-emerald-600" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-emerald-700">
-              {metrics.inStock}
-            </div>
+          <div className="bg-white p-4 rounded-xl border border-stone-200">
+            <p className="text-xs text-stone-500">Còn hàng</p>
+            <p className="text-2xl font-bold text-emerald-700 mt-1">{metrics.inStock}</p>
           </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-stone-200/90 shadow-sm">
-            <div className="flex items-center justify-between text-amber-700 mb-2">
-              <span className="text-xs font-bold uppercase">Đang cọc</span>
-              <Clock className="w-4 h-4 text-amber-600" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-amber-700">
-              {metrics.reserved}
-            </div>
+          <div className="bg-white p-4 rounded-xl border border-stone-200">
+            <p className="text-xs text-stone-500">Đang cọc</p>
+            <p className="text-2xl font-bold text-amber-700 mt-1">{metrics.reserved}</p>
           </div>
-
-          <div className="bg-white p-4 rounded-2xl border border-stone-200/90 shadow-sm">
-            <div className="flex items-center justify-between text-stone-500 mb-2">
-              <span className="text-xs font-bold uppercase">Đã bán</span>
-              <Ban className="w-4 h-4 text-stone-400" />
-            </div>
-            <div className="text-2xl sm:text-3xl font-black text-stone-500">
-              {metrics.sold}
-            </div>
+          <div className="bg-white p-4 rounded-xl border border-stone-200">
+            <p className="text-xs text-stone-500">Đã bán</p>
+            <p className="text-2xl font-bold text-stone-500 mt-1">{metrics.sold}</p>
           </div>
-
-          <div className="col-span-2 lg:col-span-1 bg-gradient-to-br from-amber-500 to-amber-600 text-stone-950 p-4 rounded-2xl shadow-sm">
-            <div className="flex items-center justify-between text-stone-950/80 mb-2">
-              <span className="text-xs font-bold uppercase">Tổng giá trị</span>
-              <DollarSign className="w-4 h-4 text-stone-950" />
-            </div>
-            <div className="text-xl sm:text-2xl font-black">
+          <div className="col-span-2 lg:col-span-1 bg-white p-4 rounded-xl border border-stone-200">
+            <p className="text-xs text-stone-500">Tổng giá trị</p>
+            <p className="text-lg sm:text-xl font-bold text-stone-900 mt-1 truncate">
               {metrics.totalValueFormatted}
-            </div>
+            </p>
           </div>
         </div>
 
-        {/* Action Bar: Search, Filters & Add Tree */}
-        <div className="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/90 shadow-sm mb-6">
-          <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3.5">
-            {/* Search Input */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+        {/* Filter Bar */}
+        <div className="bg-white rounded-xl p-3 sm:p-4 border border-stone-200">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5">
+            <div className="md:col-span-6 relative">
+              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm mã cây (MV-GIAO01), tên cây, dáng..."
-                className="w-full pl-10 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                placeholder="Tìm mã cây, tên cây, dáng..."
+                className="w-full pl-9 pr-3 py-2 bg-white border border-stone-200 rounded-lg text-sm focus:outline-none focus:border-stone-400"
               />
             </div>
 
-            {/* Category Filter */}
-            <div className="w-full md:w-56">
+            <div className="md:col-span-3">
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="w-full py-2.5 px-3 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none"
+                className="w-full py-2 px-3 bg-white border border-stone-200 rounded-lg text-sm text-stone-700 focus:outline-none focus:border-stone-400"
               >
                 <option value="all">Tất cả danh mục</option>
                 <option value="mai-giao">Các loại Mai Giảo</option>
@@ -425,12 +421,11 @@ export default function AdminPage() {
               </select>
             </div>
 
-            {/* Status Filter */}
-            <div className="w-full md:w-44">
+            <div className="md:col-span-3">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full py-2.5 px-3 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-none"
+                className="w-full py-2 px-3 bg-white border border-stone-200 rounded-lg text-sm text-stone-700 focus:outline-none focus:border-stone-400"
               >
                 <option value="all">Tất cả trạng thái</option>
                 <option value="in_stock">Còn hàng</option>
@@ -438,229 +433,325 @@ export default function AdminPage() {
                 <option value="sold">Đã bán</option>
               </select>
             </div>
-
-            {/* Add New Tree Link to Page */}
-            <Link
-              href="/admin/them-cay"
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-emerald-600 via-emerald-700 to-emerald-800 hover:from-emerald-700 hover:to-emerald-900 text-white font-extrabold text-sm rounded-xl shadow-md transition-all active:scale-95 shrink-0"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Trang Thêm Cây Mới</span>
-            </Link>
           </div>
         </div>
 
-        {/* Product List: Responsive Mobile Cards & Desktop Table */}
-        <div className="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
-          {/* Mobile Card View (Screens < 768px) */}
-          <div className="block md:hidden divide-y divide-stone-100">
+        {/* Product List */}
+        <div className="bg-white rounded-xl border border-stone-200 overflow-hidden">
+          {/* Mobile View */}
+          <div className="block md:hidden divide-y divide-stone-200">
             {displayedList.map((item) => (
-              <div key={item.id} className="p-4 hover:bg-amber-50/40 transition-colors">
-                <div className="flex items-start gap-3 mb-3">
+              <div key={item.id} className="p-4 space-y-3">
+                <div className="flex items-start gap-3">
                   <img
                     src={item.image}
                     alt={item.name}
-                    className="w-16 h-16 rounded-xl object-cover border border-stone-200 shadow-sm shrink-0 bg-stone-100"
+                    className="w-16 h-16 rounded-lg object-cover border border-stone-200 shrink-0"
                   />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap mb-1">
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-stone-900 text-amber-300 font-mono">
-                        {item.code}
-                      </span>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 truncate">
-                        {item.categoryName || item.category}
-                      </span>
-                    </div>
-                    <div className="font-bold text-stone-900 text-sm leading-snug line-clamp-2">
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs text-stone-500">
+                      {item.code} · {item.categoryName}
+                    </p>
+                    <p className="text-sm font-semibold text-stone-900 line-clamp-2 mt-0.5">
                       {item.name}
-                    </div>
-                    <div className="text-xs font-black text-amber-800 mt-1">
-                      {item.priceFormatted || new Intl.NumberFormat("vi-VN").format(item.price) + " đ"}
-                      {item.originalPrice && (
-                        <span className="ml-2 text-[10px] text-stone-400 line-through font-normal">
-                          {item.originalPrice}
-                        </span>
-                      )}
-                    </div>
+                    </p>
+                    <p className="text-sm font-bold text-amber-700 mt-1">
+                      {item.priceFormatted ||
+                        new Intl.NumberFormat("vi-VN").format(item.price) + " đ"}
+                    </p>
                   </div>
                 </div>
 
-                {/* Quick 1-tap Status Buttons & Actions on Mobile */}
-                <div className="flex items-center justify-between gap-2 pt-2 border-t border-stone-100">
-                  <div className="inline-flex rounded-xl p-0.5 bg-stone-100 border border-stone-200 gap-1 flex-1">
-                    <button
-                      onClick={() => handleQuickStatusChange(item.id, "in_stock")}
-                      className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold text-center transition-all ${
-                        item.status === "in_stock"
-                          ? "bg-emerald-600 text-white shadow-sm"
-                          : "text-stone-600 hover:text-emerald-700"
-                      }`}
-                    >
-                      Còn hàng
-                    </button>
-                    <button
-                      onClick={() => handleQuickStatusChange(item.id, "reserved")}
-                      className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold text-center transition-all ${
-                        item.status === "reserved"
-                          ? "bg-amber-600 text-white shadow-sm"
-                          : "text-stone-600 hover:text-amber-700"
-                      }`}
-                    >
-                      Đang cọc
-                    </button>
-                    <button
-                      onClick={() => handleQuickStatusChange(item.id, "sold")}
-                      className={`flex-1 py-1.5 rounded-lg text-[11px] font-bold text-center transition-all ${
-                        item.status === "sold"
-                          ? "bg-stone-600 text-white shadow-sm"
-                          : "text-stone-600 hover:text-stone-900"
-                      }`}
-                    >
-                      Đã bán
-                    </button>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="inline-flex rounded-lg p-0.5 bg-stone-100 border border-stone-200 gap-0.5 flex-1">
+                    {[
+                      { id: "in_stock", label: "Còn hàng", active: "bg-emerald-600 text-white" },
+                      { id: "reserved", label: "Đang cọc", active: "bg-amber-600 text-white" },
+                      { id: "sold", label: "Đã bán", active: "bg-stone-700 text-white" },
+                    ].map((st) => (
+                      <button
+                        key={st.id}
+                        onClick={() => handleQuickStatusChange(item.id, st.id)}
+                        className={`flex-1 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          item.status === st.id
+                            ? st.active
+                            : "text-stone-600 hover:text-stone-900"
+                        }`}
+                      >
+                        {st.label}
+                      </button>
+                    ))}
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
                     <Link
                       href={`/admin/them-cay?id=${item.id}`}
-                      className="p-2 text-stone-700 hover:text-amber-700 hover:bg-amber-100 bg-stone-100 rounded-xl transition-colors inline-flex items-center justify-center"
-                      title="Chỉnh sửa cây"
-                      aria-label="Chỉnh sửa"
+                      className="p-2 text-stone-600 hover:bg-stone-100 rounded-lg border border-stone-200"
+                      title="Sửa"
                     >
                       <Edit2 className="w-4 h-4" />
                     </Link>
                     <button
                       onClick={() => handleDeleteProduct(item)}
-                      className="p-2 text-stone-400 hover:text-rose-600 hover:bg-rose-50 bg-stone-100 rounded-xl transition-colors"
-                      title="Xóa cây mai"
-                      aria-label="Xóa"
+                      className="p-2 text-stone-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg border border-stone-200"
+                      title="Xóa"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
+
+                {item.status === "reserved" && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-2.5 text-xs space-y-2">
+                    {editingDepositId === item.id ? (
+                      <div className="space-y-2">
+                        <div>
+                          <label className="block text-[11px] text-stone-600 mb-0.5">
+                            Thời gian cọc
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={depositTimeInput}
+                            onChange={(e) => setDepositTimeInput(e.target.value)}
+                            className="w-full px-2 py-1.5 text-xs bg-white border border-stone-300 rounded-md"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] text-stone-600 mb-0.5">
+                            Hạn giữ cọc đến
+                          </label>
+                          <input
+                            type="datetime-local"
+                            value={depositUntilInput}
+                            onChange={(e) => setDepositUntilInput(e.target.value)}
+                            className="w-full px-2 py-1.5 text-xs bg-white border border-stone-300 rounded-md"
+                          />
+                        </div>
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => handleSaveDepositTime(item.id)}
+                            className="px-3 py-1 bg-stone-900 text-white rounded-md font-medium"
+                          >
+                            Lưu
+                          </button>
+                          <button
+                            onClick={() => setEditingDepositId(null)}
+                            className="px-3 py-1 bg-white border border-stone-300 text-stone-700 rounded-md"
+                          >
+                            Đóng
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="space-y-0.5">
+                          <p>
+                            <span className="text-stone-500">Cọc lúc:</span>{" "}
+                            <span className="font-medium text-stone-900">
+                              {formatDepositDisplay(item.depositTime) || "Chưa ghi"}
+                            </span>
+                          </p>
+                          {item.depositUntil && (
+                            <p
+                              className={
+                                isDepositExpired(item.depositUntil)
+                                  ? "text-rose-600 font-medium"
+                                  : ""
+                              }
+                            >
+                              <span className="text-stone-500">Hạn cọc:</span>{" "}
+                              <span className="font-medium">
+                                {formatDepositDisplay(item.depositUntil)}
+                              </span>
+                              {isDepositExpired(item.depositUntil) && " (Quá hạn)"}
+                            </p>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => openDepositEditor(item)}
+                          className="text-amber-800 font-medium underline shrink-0"
+                        >
+                          Sửa giờ
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
 
             {displayedList.length === 0 && (
-              <div className="py-12 text-center text-stone-500 text-xs sm:text-sm">
-                Không tìm thấy cây mai nào phù hợp với bộ lọc hiện tại.
+              <div className="py-10 text-center text-stone-500 text-sm">
+                Chưa có cây mai nào phù hợp.
               </div>
             )}
           </div>
 
-          {/* Desktop Table View (Screens >= 768px) */}
+          {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm">
-              <thead className="bg-stone-50 text-stone-600 uppercase text-[11px] font-bold border-b border-stone-200">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-stone-50 text-stone-500 text-xs font-medium border-b border-stone-200">
                 <tr>
-                  <th className="py-3 px-4">Cây Mai</th>
-                  <th className="py-3 px-4">Giống & Kiểu Dáng</th>
-                  <th className="py-3 px-4">Giá Bán</th>
-                  <th className="py-3 px-4">Tình Trạng (Bấm Đổi)</th>
-                  <th className="py-3 px-4 text-right">Thao Tác</th>
+                  <th className="py-3 px-4">Sản phẩm</th>
+                  <th className="py-3 px-4">Danh mục</th>
+                  <th className="py-3 px-4">Giá bán</th>
+                  <th className="py-3 px-4">Trạng thái & thời gian cọc</th>
+                  <th className="py-3 px-4 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-stone-100">
+              <tbody className="divide-y divide-stone-200">
                 {displayedList.map((item) => (
-                  <tr key={item.id} className="hover:bg-amber-50/40 transition-colors">
-                    {/* Column 1: Image & Code & Name */}
+                  <tr key={item.id} className="hover:bg-stone-50/70">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-3">
                         <img
                           src={item.image}
                           alt={item.name}
-                          className="w-14 h-14 rounded-xl object-cover border border-stone-200 shadow-sm shrink-0"
+                          className="w-12 h-12 rounded-lg object-cover border border-stone-200 shrink-0"
                         />
-                        <div>
-                          <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded bg-stone-900 text-amber-300 font-mono mb-1">
+                        <div className="min-w-0">
+                          <p className="text-xs text-stone-400 font-mono">
                             {item.code}
-                          </span>
-                          <div className="font-bold text-stone-900 max-w-xs leading-tight line-clamp-2">
+                          </p>
+                          <p className="font-medium text-stone-900 max-w-xs line-clamp-1">
                             {item.name}
-                          </div>
-                          <span className="text-[11px] text-stone-500">
-                            Cao: {item.height} | {item.trunkGirth}
-                          </span>
+                          </p>
+                          <p className="text-xs text-stone-500">
+                            {item.height}
+                            {item.age ? ` · ${item.age}` : ""}
+                          </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Column 2: Category & Flower */}
                     <td className="py-3 px-4">
-                      <span className="inline-block px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900 mb-1">
-                        {item.categoryName || item.category}
-                      </span>
-                      <div className="text-[11px] text-stone-600 line-clamp-1">
-                        {item.flowerType}
-                      </div>
-                      <div className="text-[11px] text-stone-400">
+                      <p className="text-xs font-medium text-stone-800">
+                        {item.categoryName}
+                      </p>
+                      <p className="text-xs text-stone-500 line-clamp-1">
                         {item.style}
-                      </div>
+                      </p>
                     </td>
 
-                    {/* Column 3: Price */}
-                    <td className="py-3 px-4 font-bold text-amber-800">
-                      <div className="text-sm sm:text-base font-black">
-                        {item.priceFormatted || new Intl.NumberFormat("vi-VN").format(item.price) + " đ"}
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <p className="font-semibold text-stone-900">
+                        {item.priceFormatted ||
+                          new Intl.NumberFormat("vi-VN").format(item.price) + " đ"}
+                      </p>
+                    </td>
+
+                    <td className="py-3 px-4">
+                      <div className="inline-flex rounded-lg p-0.5 bg-stone-100 border border-stone-200 gap-0.5">
+                        {[
+                          { id: "in_stock", label: "Còn hàng", active: "bg-emerald-600 text-white" },
+                          { id: "reserved", label: "Đang cọc", active: "bg-amber-600 text-white" },
+                          { id: "sold", label: "Đã bán", active: "bg-stone-700 text-white" },
+                        ].map((st) => (
+                          <button
+                            key={st.id}
+                            onClick={() => handleQuickStatusChange(item.id, st.id)}
+                            className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                              item.status === st.id
+                                ? st.active
+                                : "text-stone-600 hover:text-stone-900"
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        ))}
                       </div>
-                      {item.originalPrice && (
-                        <div className="text-[11px] text-stone-400 line-through">
-                          {item.originalPrice}
+
+                      {item.status === "reserved" && (
+                        <div className="mt-2 bg-amber-50 border border-amber-200 rounded-lg p-2 text-xs max-w-[260px]">
+                          {editingDepositId === item.id ? (
+                            <div className="space-y-1.5">
+                              <div>
+                                <label className="block text-[11px] text-stone-600 mb-0.5">
+                                  Thời gian cọc
+                                </label>
+                                <input
+                                  type="datetime-local"
+                                  value={depositTimeInput}
+                                  onChange={(e) => setDepositTimeInput(e.target.value)}
+                                  className="w-full px-2 py-1 text-xs bg-white border border-stone-300 rounded-md"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] text-stone-600 mb-0.5">
+                                  Hạn giữ cọc đến
+                                </label>
+                                <input
+                                  type="datetime-local"
+                                  value={depositUntilInput}
+                                  onChange={(e) => setDepositUntilInput(e.target.value)}
+                                  className="w-full px-2 py-1 text-xs bg-white border border-stone-300 rounded-md"
+                                />
+                              </div>
+                              <div className="flex gap-1.5 pt-0.5">
+                                <button
+                                  onClick={() => handleSaveDepositTime(item.id)}
+                                  className="px-2.5 py-1 bg-stone-900 hover:bg-stone-800 text-white rounded-md font-medium"
+                                >
+                                  Lưu
+                                </button>
+                                <button
+                                  onClick={() => setEditingDepositId(null)}
+                                  className="px-2.5 py-1 bg-white border border-stone-300 text-stone-700 rounded-md"
+                                >
+                                  Đóng
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="space-y-0.5">
+                                <p>
+                                  <span className="text-stone-500">Cọc:</span>{" "}
+                                  <span className="font-medium text-stone-900">
+                                    {formatDepositDisplay(item.depositTime) || "Chưa ghi"}
+                                  </span>
+                                </p>
+                                {item.depositUntil && (
+                                  <p
+                                    className={
+                                      isDepositExpired(item.depositUntil)
+                                        ? "text-rose-600 font-medium"
+                                        : ""
+                                    }
+                                  >
+                                    <span className="text-stone-500">Hạn:</span>{" "}
+                                    <span className="font-medium">
+                                      {formatDepositDisplay(item.depositUntil)}
+                                    </span>
+                                    {isDepositExpired(item.depositUntil) && " (Quá hạn)"}
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                onClick={() => openDepositEditor(item)}
+                                className="text-amber-800 hover:underline font-medium shrink-0"
+                              >
+                                Sửa
+                              </button>
+                            </div>
+                          )}
                         </div>
                       )}
                     </td>
 
-                    {/* Column 4: Quick Status Toggle */}
-                    <td className="py-3 px-4">
-                      <div className="inline-flex rounded-xl p-1 bg-stone-100 border border-stone-200 gap-1">
-                        <button
-                          onClick={() => handleQuickStatusChange(item.id, "in_stock")}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                            item.status === "in_stock"
-                              ? "bg-emerald-600 text-white shadow-sm"
-                              : "text-stone-600 hover:text-emerald-700"
-                          }`}
-                        >
-                          Còn hàng
-                        </button>
-                        <button
-                          onClick={() => handleQuickStatusChange(item.id, "reserved")}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                            item.status === "reserved"
-                              ? "bg-amber-600 text-white shadow-sm"
-                              : "text-stone-600 hover:text-amber-700"
-                          }`}
-                        >
-                          Đang cọc
-                        </button>
-                        <button
-                          onClick={() => handleQuickStatusChange(item.id, "sold")}
-                          className={`px-2.5 py-1 rounded-lg text-xs font-bold transition-all ${
-                            item.status === "sold"
-                              ? "bg-stone-600 text-white shadow-sm"
-                              : "text-stone-600 hover:text-stone-900"
-                          }`}
-                        >
-                          Đã bán
-                        </button>
-                      </div>
-                    </td>
-
-                    {/* Column 5: Edit & Delete */}
-                    <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
+                    <td className="py-3 px-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1">
                         <Link
                           href={`/admin/them-cay?id=${item.id}`}
-                          className="p-2 text-stone-600 hover:text-amber-700 hover:bg-amber-100 rounded-xl transition-colors inline-flex items-center justify-center"
-                          title="Chỉnh sửa thông tin"
+                          className="p-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"
+                          title="Chỉnh sửa"
                         >
                           <Edit2 className="w-4 h-4" />
                         </Link>
                         <button
                           onClick={() => handleDeleteProduct(item)}
-                          className="p-2 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors"
-                          title="Xóa cây mai này"
+                          className="p-2 text-stone-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title="Xóa"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -668,10 +759,11 @@ export default function AdminPage() {
                     </td>
                   </tr>
                 ))}
+
                 {displayedList.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="py-12 text-center text-stone-500">
-                      Không tìm thấy cây mai nào phù hợp với bộ lọc hiện tại.
+                    <td colSpan="5" className="py-10 text-center text-stone-500 text-sm">
+                      Chưa có cây mai nào phù hợp.
                     </td>
                   </tr>
                 )}
@@ -679,7 +771,7 @@ export default function AdminPage() {
             </table>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

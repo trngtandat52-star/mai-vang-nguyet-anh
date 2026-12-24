@@ -69,6 +69,8 @@ function AddTreeForm() {
     bloomRate: "Hơn 120 nụ tròn đều, nở rộ đúng Tết",
     potType: "Chậu gốm tráng men cao cấp",
     status: "in_stock",
+    depositTime: "",
+    depositUntil: "",
     image: "/images/mai_ghep_nho.jpg",
     shortDesc: "",
     description: "",
@@ -106,6 +108,8 @@ function AddTreeForm() {
                 bloomRate: found.bloomRate || "Nở rộ đúng Tết",
                 potType: found.potType || "Chậu gốm tráng men cao cấp",
                 status: found.status || "in_stock",
+                depositTime: found.depositTime || "",
+                depositUntil: found.depositUntil || "",
                 image: found.image || "/images/mai_ghep_nho.jpg",
                 shortDesc: found.shortDesc || "",
                 description: found.description || "",
@@ -193,16 +197,8 @@ function AddTreeForm() {
     }
 
     const priceNum = parseInt(formData.price) || 0;
-    const originalPriceNum = formData.originalPrice ? parseInt(formData.originalPrice) : null;
-    if (originalPriceNum !== null && priceNum > originalPriceNum) {
-      alert("Giá bán thực tế không được lớn hơn giá gốc niêm yết.");
-      return;
-    }
-
     const formattedPrice = new Intl.NumberFormat("vi-VN").format(priceNum) + " đ";
-    const formattedOriginal = formData.originalPrice
-      ? new Intl.NumberFormat("vi-VN").format(originalPriceNum) + " đ"
-      : "";
+    const formattedOriginal = "";
 
     const categoryName = formData.category === "giong-moi"
       ? "Mai Giống Mới & Đột Biến"
@@ -235,6 +231,8 @@ function AddTreeForm() {
             potType: formData.potType,
             status: formData.status,
             statusText,
+            depositTime: formData.status === "reserved" ? formData.depositTime : "",
+            depositUntil: formData.status === "reserved" ? formData.depositUntil : "",
             image: formData.image,
             shortDesc: formData.shortDesc || formData.name,
             description: formData.description || formData.shortDesc || formData.name,
@@ -264,6 +262,8 @@ function AddTreeForm() {
         potType: formData.potType,
         status: formData.status,
         statusText,
+        depositTime: formData.status === "reserved" ? formData.depositTime : "",
+        depositUntil: formData.status === "reserved" ? formData.depositUntil : "",
         featured: false,
         image: formData.image,
         gallery: formData.image ? [formData.image] : [],
@@ -713,47 +713,25 @@ function AddTreeForm() {
                   />
                 </div>
 
-                {/* Price and Original Price */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Giá Bán Thực Tế (VNĐ) <span className="text-rose-500">*</span>
-                    </label>
-                    <input
-                      type="number"
-                      required
-                      min="0"
-                      value={formData.price}
-                      onChange={(e) => setFormData({ ...formData, price: e.target.value })}
-                      placeholder="VD: 1250000"
-                      className="w-full px-4 py-2.5 text-base bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 font-black text-amber-800"
-                    />
-                    {formData.price && (
-                      <span className="text-xs text-amber-700 font-bold mt-1 block">
-                        = {new Intl.NumberFormat("vi-VN").format(parseInt(formData.price))} đ
-                      </span>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-stone-700 mb-1.5">
-                      Giá Gốc Niêm Yết (Gạch đi, nếu có giảm giá)
-                    </label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={formData.originalPrice}
-                      onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value })}
-                      placeholder="VD: 1500000"
-                      className="w-full px-4 py-2.5 text-base bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none"
-                    />
-                    {formData.price && formData.originalPrice &&
-                      Number(formData.price) > Number(formData.originalPrice) && (
-                        <span className="text-xs text-rose-600 font-semibold mt-1 block" role="alert">
-                          Giá bán thực tế không được lớn hơn giá gốc.
-                        </span>
-                      )}
-                  </div>
+                {/* Price */}
+                <div>
+                  <label className="block text-xs font-bold text-stone-700 mb-1.5">
+                    Giá Bán (VNĐ) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="0"
+                    value={formData.price}
+                    onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                    placeholder="VD: 1250000"
+                    className="w-full px-4 py-2.5 text-base bg-stone-50 border border-stone-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 font-black text-amber-800"
+                  />
+                  {formData.price && (
+                    <span className="text-xs text-amber-700 font-bold mt-1 block">
+                      = {new Intl.NumberFormat("vi-VN").format(parseInt(formData.price))} đ
+                    </span>
+                  )}
                 </div>
 
                 {/* Status Toggle */}
@@ -770,7 +748,17 @@ function AddTreeForm() {
                       <button
                         type="button"
                         key={s.id}
-                        onClick={() => setFormData({ ...formData, status: s.id })}
+                        onClick={() => {
+                          const now = new Date();
+                          const pad = (n) => String(n).padStart(2, "0");
+                          const nowStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
+                          setFormData({
+                            ...formData,
+                            status: s.id,
+                            depositTime: s.id === "reserved" ? (formData.depositTime || nowStr) : "",
+                            depositUntil: s.id === "reserved" ? formData.depositUntil : "",
+                          });
+                        }}
                         className={`py-3 px-3 rounded-xl text-xs sm:text-sm font-bold border transition-all text-center ${
                           formData.status === s.id
                             ? "bg-amber-500 text-stone-950 border-amber-600 shadow-sm ring-2 ring-amber-400/50"
@@ -781,6 +769,33 @@ function AddTreeForm() {
                       </button>
                     ))}
                   </div>
+
+                  {formData.status === "reserved" && (
+                    <div className="mt-3 p-4 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          Thời gian cọc
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={formData.depositTime}
+                          onChange={(e) => setFormData({ ...formData, depositTime: e.target.value })}
+                          className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-stone-700 mb-1">
+                          Hạn giữ cọc đến (tùy chọn)
+                        </label>
+                        <input
+                          type="datetime-local"
+                          value={formData.depositUntil}
+                          onChange={(e) => setFormData({ ...formData, depositUntil: e.target.value })}
+                          className="w-full px-3 py-2 text-sm bg-white border border-stone-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/40"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
 
                 {/* Specs: Height, Trunk, Age */}

@@ -74,6 +74,8 @@ const SCHEMA_STATEMENTS = [
     pot_type VARCHAR(255) NULL,
     status VARCHAR(30) NOT NULL DEFAULT 'in_stock',
     status_text VARCHAR(50) NOT NULL DEFAULT 'Còn hàng',
+    deposit_time DATETIME NULL,
+    deposit_until DATETIME NULL,
     featured TINYINT(1) NOT NULL DEFAULT 0,
     image TEXT NULL,
     gallery JSON NULL,
@@ -143,6 +145,22 @@ function parseJsonColumn(value, fallback) {
   return fallback;
 }
 
+function formatDateTimeForInput(value) {
+  if (!value) return "";
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function toMySqlDateTime(value) {
+  if (!value) return null;
+  const d = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
 function rowToProduct(row) {
   const category = row.category === "giong-moi" ? "giong-moi" : "mai-giao";
   return {
@@ -170,6 +188,8 @@ function rowToProduct(row) {
     potType: row.pot_type || "",
     status: row.status || "in_stock",
     statusText: row.status_text || "Còn hàng",
+    depositTime: formatDateTimeForInput(row.deposit_time),
+    depositUntil: formatDateTimeForInput(row.deposit_until),
     featured: Boolean(row.featured),
     image: row.image || "",
     gallery: parseJsonColumn(row.gallery, row.image ? [row.image] : []),
@@ -185,6 +205,8 @@ export async function ensureProductsTable() {
   for (const sql of SCHEMA_STATEMENTS) {
     await pool.query(sql);
   }
+  await pool.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS deposit_time DATETIME NULL AFTER status_text");
+  await pool.query("ALTER TABLE products ADD COLUMN IF NOT EXISTS deposit_until DATETIME NULL AFTER deposit_time");
   await pool.query(
     "INSERT IGNORE INTO categories (id, name, description, sort_order) VALUES ?",
     [DEFAULT_CATEGORIES]
@@ -217,7 +239,7 @@ export async function saveMySqlProducts(products) {
           id, code, name, category, categories, category_name,
           price, price_formatted, original_price, height, trunk_girth,
           age, style, flower_type, bloom_rate, pot_type,
-          status, status_text, featured, image, gallery,
+          status, status_text, deposit_time, deposit_until, featured, image, gallery,
           short_desc, description, feng_shui, care_notes, sort_order
         ) VALUES ?
         ON DUPLICATE KEY UPDATE
@@ -238,6 +260,8 @@ export async function saveMySqlProducts(products) {
           pot_type = VALUES(pot_type),
           status = VALUES(status),
           status_text = VALUES(status_text),
+          deposit_time = VALUES(deposit_time),
+          deposit_until = VALUES(deposit_until),
           featured = VALUES(featured),
           image = VALUES(image),
           gallery = VALUES(gallery),
@@ -296,6 +320,8 @@ export async function saveMySqlProducts(products) {
           p.potType ? String(p.potType) : null,
           String(p.status || "in_stock"),
           String(p.statusText || "Còn hàng"),
+          p.status === "reserved" ? toMySqlDateTime(p.depositTime) : null,
+          p.status === "reserved" ? toMySqlDateTime(p.depositUntil) : null,
           p.featured ? 1 : 0,
           p.image ? String(p.image) : null,
           JSON.stringify(gallery),

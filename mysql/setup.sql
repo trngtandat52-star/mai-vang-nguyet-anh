@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS products (
   pot_type VARCHAR(255) NULL,
   status VARCHAR(30) NOT NULL DEFAULT 'in_stock',
   status_text VARCHAR(50) NOT NULL DEFAULT 'Còn hàng',
+  deposit_time DATETIME NULL,
+  deposit_until DATETIME NULL,
   featured TINYINT(1) NOT NULL DEFAULT 0,
   image TEXT NULL,
   gallery JSON NULL,

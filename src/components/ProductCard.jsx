@@ -76,15 +76,10 @@ export default function ProductCard({
         </div>
 
         <div className="pt-2.5 border-t border-stone-100 space-y-2.5">
-          <div className="flex items-baseline gap-2 flex-wrap">
+          <div>
             <span className="text-sm sm:text-base font-bold text-amber-700">
               {product.priceFormatted}
             </span>
-            {product.originalPrice && (
-              <span className="text-xs text-stone-400 line-through">
-                {product.originalPrice}
-              </span>
-            )}
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
