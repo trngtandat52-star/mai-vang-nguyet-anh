@@ -9,23 +9,12 @@ import {
   ArrowLeft,
   Camera,
   UploadCloud,
+  ImageIcon,
   Save,
   Loader2,
   Lock,
   AlertCircle,
 } from "lucide-react";
-
-const SAMPLE_IMAGES = [
-  { url: "/images/mai_ghep_nho.jpg", label: "Mai ghép nhỏ" },
-  { url: "/images/mai_cuc_thohuong.jpg", label: "Cúc Thọ Hương" },
-  { url: "/images/mai_cam_thach.jpg", label: "Cẩm Thạch" },
-  { url: "/images/mai_giao_thuduc.jpg", label: "Giảo Siêu Bông" },
-  { url: "/images/mai_mini_table.jpg", label: "Mai mini" },
-  { url: "/images/mai_bonsai_bay.jpg", label: "Bonsai dáng bay" },
-  { url: "/images/mai_bonsai_long.jpg", label: "Dáng long mini" },
-  { url: "/images/mai_the_nghe_thuat.jpg", label: "Mai thế" },
-  { url: "/images/mai_nguyen_thuy.jpg", label: "Mai nguyên thủy" },
-];
 
 function getNowDateTimeLocal() {
   const d = new Date();
@@ -45,7 +34,7 @@ function AddTreeForm() {
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
-  const [imageMode, setImageMode] = useState("upload"); // "upload" | "sample" | "url"
+  const [imageMode, setImageMode] = useState("upload"); // "upload" | "url"
 
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
@@ -64,7 +53,7 @@ function AddTreeForm() {
     status: "in_stock",
     depositTime: "",
     depositUntil: "",
-    image: "/images/mai_ghep_nho.jpg",
+    image: "",
     description: "",
   });
 
@@ -95,7 +84,7 @@ function AddTreeForm() {
                 status: found.status || "in_stock",
                 depositTime: found.depositTime || "",
                 depositUntil: found.depositUntil || "",
-                image: found.image || "/images/mai_ghep_nho.jpg",
+                image: found.image || "",
                 description: found.description || found.shortDesc || "",
               });
               return;
@@ -162,6 +151,10 @@ function AddTreeForm() {
     e.preventDefault();
     if (!formData.name.trim() || !formData.price) {
       alert("Vui lòng nhập tên cây và giá bán.");
+      return;
+    }
+    if (!formData.image.trim()) {
+      alert("Vui lòng tải ảnh cây mai lên.");
       return;
     }
 
@@ -363,21 +356,33 @@ function AddTreeForm() {
           <div className="lg:col-span-5 bg-white rounded-xl border border-stone-200 p-4 sm:p-5 space-y-4">
             <h2 className="text-sm font-semibold text-stone-900">Ảnh sản phẩm</h2>
 
-            <div className="aspect-[4/3] rounded-lg overflow-hidden bg-stone-100 border border-stone-200">
-              {formData.image && (
+            <div
+              onClick={() => !formData.image && imageMode === "upload" && fileInputRef.current?.click()}
+              className={`aspect-[4/3] rounded-lg overflow-hidden bg-stone-100 border flex items-center justify-center ${
+                formData.image
+                  ? "border-stone-200"
+                  : "border-dashed border-stone-300 cursor-pointer hover:bg-stone-200/50 transition-colors"
+              }`}
+            >
+              {formData.image ? (
                 <img
                   src={formData.image}
                   alt="Ảnh xem trước"
                   className="w-full h-full object-cover"
                 />
+              ) : (
+                <div className="text-center px-4 text-stone-400">
+                  <ImageIcon className="w-8 h-8 mx-auto mb-2" />
+                  <p className="text-xs font-medium text-stone-500">Chưa có ảnh sản phẩm</p>
+                  <p className="text-[11px] mt-0.5">Bấm chọn ảnh từ máy hoặc chụp ảnh</p>
+                </div>
               )}
             </div>
 
             {/* Image Source Tabs */}
-            <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 rounded-lg text-xs font-medium">
+            <div className="grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-lg text-xs font-medium">
               {[
                 { id: "upload", label: "Tải ảnh" },
-                { id: "sample", label: "Ảnh có sẵn" },
                 { id: "url", label: "Link ảnh" },
               ].map((tab) => (
                 <button
@@ -441,29 +446,6 @@ function AddTreeForm() {
                 <p className="text-[11px] text-stone-500">
                   Hỗ trợ JPG, PNG, WEBP (tối đa 4 MB).
                 </p>
-              </div>
-            )}
-
-            {imageMode === "sample" && (
-              <div className="grid grid-cols-3 gap-2">
-                {SAMPLE_IMAGES.map((img) => (
-                  <button
-                    key={img.url}
-                    type="button"
-                    onClick={() => setFormData({ ...formData, image: img.url })}
-                    className={`rounded-lg overflow-hidden border-2 text-left ${
-                      formData.image === img.url
-                        ? "border-stone-900"
-                        : "border-stone-200 hover:border-stone-400"
-                    }`}
-                  >
-                    <img
-                      src={img.url}
-                      alt={img.label}
-                      className="w-full aspect-square object-cover"
-                    />
-                  </button>
-                ))}
               </div>
             )}
 
