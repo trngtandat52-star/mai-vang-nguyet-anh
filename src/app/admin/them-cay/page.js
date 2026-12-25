@@ -368,7 +368,7 @@ function AddTreeForm() {
                 <img
                   src={formData.image}
                   alt="Ảnh xem trước"
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain"
                 />
               ) : (
                 <div className="text-center px-4 text-stone-400">

@@ -139,15 +139,15 @@ export default function TreeDetailClient({ paramsPromise }) {
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         <div className="bg-white rounded-xl border border-stone-200 p-4 sm:p-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
             {/* Left: Images */}
             <div className="lg:col-span-6 space-y-3">
-              <div className="aspect-[4/3] rounded-xl overflow-hidden bg-stone-100 border border-stone-200">
+              <div className="aspect-square rounded-xl overflow-hidden bg-stone-50 border border-stone-200 flex items-center justify-center">
                 {activeImage && (
                   <img
                     src={activeImage}
                     alt={product.name}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 )}
               </div>
