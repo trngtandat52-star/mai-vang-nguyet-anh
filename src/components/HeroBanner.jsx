@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { GARDEN_INFO } from "@/data/maiData";
 import { MessageCircle, Phone, ChevronLeft, ChevronRight } from "lucide-react";
 
-const BANNER_IMAGES = [
+const DEFAULT_BANNER_IMAGES = [
   {
     src: "/images/hero_garden.jpg",
     alt: "Vườn Mai Vàng Nguyệt Ánh tại Chợ Lách, Bến Tre",
@@ -21,19 +21,31 @@ const BANNER_IMAGES = [
 
 export default function HeroBanner() {
   const sliderRef = useRef(null);
+  const [banners, setBanners] = useState(DEFAULT_BANNER_IMAGES);
   const [activeIndex, setActiveIndex] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/banners")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.success && Array.isArray(data.banners) && data.banners.length > 0) {
+          setBanners(data.banners);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const handleScroll = () => {
     const el = sliderRef.current;
     if (!el || !el.clientWidth) return;
     const idx = Math.round(el.scrollLeft / el.clientWidth);
-    setActiveIndex(Math.min(Math.max(idx, 0), BANNER_IMAGES.length - 1));
+    setActiveIndex(Math.min(Math.max(idx, 0), banners.length - 1));
   };
 
   const goToSlide = (index) => {
     const el = sliderRef.current;
     if (!el) return;
-    const target = (index + BANNER_IMAGES.length) % BANNER_IMAGES.length;
+    const target = (index + banners.length) % banners.length;
     el.scrollTo({ left: target * el.clientWidth, behavior: "smooth" });
     setActiveIndex(target);
   };
@@ -86,7 +98,7 @@ export default function HeroBanner() {
                 onScroll={handleScroll}
                 className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                {BANNER_IMAGES.map((img, idx) => (
+                {banners.map((img, idx) => (
                   <div
                     key={idx}
                     className="w-full shrink-0 snap-start aspect-[16/10] sm:aspect-[16/10]"
@@ -121,7 +133,7 @@ export default function HeroBanner() {
 
               {/* Dots + Counter */}
               <div className="absolute bottom-3 inset-x-0 flex items-center justify-center gap-1.5">
-                {BANNER_IMAGES.map((_, idx) => (
+                {banners.map((_, idx) => (
                   <button
                     key={idx}
                     type="button"

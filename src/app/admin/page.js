@@ -16,6 +16,7 @@ import {
   AlertCircle,
   UploadCloud,
   Link2,
+  Image as ImageIcon,
 } from "lucide-react";
 
 export default function AdminPage() {
@@ -329,6 +330,14 @@ export default function AdminPage() {
             >
               <Plus className="w-4 h-4" />
               <span>Thêm cây</span>
+            </Link>
+
+            <Link
+              href="/admin/banner"
+              className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-50 text-stone-700 text-xs sm:text-sm font-medium rounded-lg border border-stone-300 transition-colors"
+            >
+              <ImageIcon className="w-4 h-4" />
+              <span>Đổi Banner</span>
             </Link>
 
             <Link
