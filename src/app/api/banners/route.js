@@ -136,7 +136,7 @@ export async function GET() {
 export async function POST(request) {
   if (!isAdminRequest(request)) {
     return NextResponse.json(
-      { success: false, error: "Bạn cần đăng nhập quản trị để đổi ảnh banner." },
+      { success: false, error: "Bạn cần đăng nhập quản trị để đổi ảnh bìa." },
       { status: 401 }
     );
   }
@@ -151,7 +151,7 @@ export async function POST(request) {
 
     if (![1, 2, 3].includes(slot)) {
       return NextResponse.json(
-        { success: false, error: "Vị trí banner không hợp lệ (chỉ từ 1 đến 3)." },
+        { success: false, error: "Vị trí ảnh bìa không hợp lệ (chỉ từ 1 đến 3)." },
         { status: 400 }
       );
     }
@@ -228,7 +228,7 @@ export async function POST(request) {
   } catch (error) {
     console.error("Error updating banner:", error);
     return NextResponse.json(
-      { success: false, error: "Không lưu được ảnh banner. Vui lòng thử lại." },
+      { success: false, error: "Không lưu được ảnh bìa. Vui lòng thử lại." },
       { status: 500 }
     );
   }
@@ -249,7 +249,7 @@ export async function DELETE(request) {
     const { slot } = await request.json();
     const slotNum = Number(slot);
     if (![1, 2, 3].includes(slotNum)) {
-      return NextResponse.json({ success: false, error: "Vị trí banner không hợp lệ." }, { status: 400 });
+      return NextResponse.json({ success: false, error: "Vị trí ảnh bìa không hợp lệ." }, { status: 400 });
     }
 
     if (isLocalMode()) {
@@ -286,7 +286,7 @@ export async function DELETE(request) {
   } catch (error) {
     console.error("Error resetting banner:", error);
     return NextResponse.json(
-      { success: false, error: "Không đặt lại được ảnh banner." },
+      { success: false, error: "Không đặt lại được ảnh bìa." },
       { status: 500 }
     );
   }

@@ -79,21 +79,21 @@ export default function AdminBannerPage() {
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
-        throw new Error(result.error || "Không đổi được ảnh banner.");
+        throw new Error(result.error || "Không đổi được ảnh bìa.");
       }
       if (Array.isArray(result.banners)) {
         setBanners(result.banners);
       }
-      showToast(`Đã cập nhật ảnh banner ${slot}!`);
+      showToast(`Đã cập nhật ảnh bìa ${slot}!`);
     } catch (err) {
-      alert(err.message || "Không đổi được ảnh banner.");
+      alert(err.message || "Không đổi được ảnh bìa.");
     } finally {
       setBusySlot(null);
     }
   };
 
   const handleResetSlot = async (slot) => {
-    if (!confirm(`Đưa ảnh banner ${slot} về ảnh mặc định?`)) return;
+    if (!confirm(`Đưa ảnh bìa ${slot} về ảnh mặc định?`)) return;
     setBusySlot(slot);
     try {
       const res = await fetch("/api/banners", {
@@ -108,7 +108,7 @@ export default function AdminBannerPage() {
       if (Array.isArray(result.banners)) {
         setBanners(result.banners);
       }
-      showToast(`Đã đưa ảnh banner ${slot} về mặc định.`);
+      showToast(`Đã đưa ảnh bìa ${slot} về mặc định.`);
     } catch (err) {
       alert(err.message || "Không đặt lại được ảnh.");
     } finally {
@@ -190,7 +190,7 @@ export default function AdminBannerPage() {
             </Link>
             <span className="text-stone-300">/</span>
             <h1 className="text-sm sm:text-base font-bold text-stone-900">
-              Đổi ảnh Banner
+              Đổi ảnh bìa trang chủ
             </h1>
           </div>
 
@@ -208,7 +208,7 @@ export default function AdminBannerPage() {
       <main className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 space-y-5">
         <div>
           <h2 className="text-base font-semibold text-stone-900">
-            3 ảnh trượt trên Banner trang chủ
+            3 ảnh bìa đầu trang chủ
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
             Nên dùng ảnh ngang (tỉ lệ 16:10, tối đa 4 MB) để hiển thị đẹp nhất trên cả máy tính và điện thoại.
@@ -240,7 +240,7 @@ export default function AdminBannerPage() {
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-semibold text-stone-900">
-                        Ảnh Banner {banner.slot}
+                        Ảnh bìa {banner.slot}
                       </span>
                       <span
                         className={`text-[11px] font-medium px-2 py-0.5 rounded ${
