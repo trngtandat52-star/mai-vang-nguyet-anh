@@ -6,7 +6,6 @@ import HeroBanner from "@/components/HeroBanner";
 import ProductCatalog from "@/components/ProductCatalog";
 import GardenIntro from "@/components/GardenIntro";
 import ProductDetailModal from "@/components/ProductDetailModal";
-import FAQSection from "@/components/FAQSection";
 import ContactSection from "@/components/ContactSection";
 import Footer from "@/components/Footer";
 import WishlistDrawer from "@/components/WishlistDrawer";
@@ -112,9 +111,6 @@ export default function Home() {
 
       {/* Garden Introduction */}
       <GardenIntro />
-
-      {/* Frequently Asked Questions */}
-      <FAQSection />
 
       {/* Contact Form & Google Maps Section */}
       <ContactSection />

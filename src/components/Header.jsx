@@ -10,7 +10,6 @@ export default function Header({ wishlistCount = 0, onOpenWishlist }) {
   const navLinks = [
     { name: "Sản phẩm", href: "#products" },
     { name: "Giới thiệu", href: "#about" },
-    { name: "Hỏi đáp", href: "#faq" },
     { name: "Liên hệ", href: "#contact" },
   ];
 

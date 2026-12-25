@@ -60,11 +60,6 @@ export default function Footer() {
                 </a>
               </li>
               <li>
-                <a href="#faq" className="hover:text-white">
-                  Câu hỏi thường gặp
-                </a>
-              </li>
-              <li>
                 <a href="#contact" className="hover:text-white">
                   Liên hệ & bản đồ
                 </a>
