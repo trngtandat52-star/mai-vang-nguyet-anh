@@ -15,6 +15,7 @@ import {
   Eye,
   AlertCircle,
   UploadCloud,
+  Link2,
 } from "lucide-react";
 
 export default function AdminPage() {
@@ -195,6 +196,14 @@ export default function AdminPage() {
         showToast(`Đã xóa [${product.code}].`);
       }
     }
+  };
+
+  const handleCopyProductLink = (product) => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/cay/${encodeURIComponent(product.code || product.id)}`;
+    navigator.clipboard.writeText(url).then(() => {
+      showToast(`Đã copy link cây ${product.code}!`);
+    });
   };
 
   const metrics = useMemo(() => {
@@ -466,6 +475,13 @@ export default function AdminPage() {
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      onClick={() => handleCopyProductLink(item)}
+                      className="p-2 text-stone-600 hover:bg-stone-100 rounded-lg border border-stone-200"
+                      title="Copy link cây"
+                    >
+                      <Link2 className="w-4 h-4" />
+                    </button>
                     <Link
                       href={`/admin/them-cay?id=${item.id}`}
                       className="p-2 text-stone-600 hover:bg-stone-100 rounded-lg border border-stone-200"
@@ -723,6 +739,13 @@ export default function AdminPage() {
 
                     <td className="py-3 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-1">
+                        <button
+                          onClick={() => handleCopyProductLink(item)}
+                          className="p-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"
+                          title="Copy link cây gửi khách"
+                        >
+                          <Link2 className="w-4 h-4" />
+                        </button>
                         <Link
                           href={`/admin/them-cay?id=${item.id}`}
                           className="p-2 text-stone-600 hover:bg-stone-100 rounded-lg transition-colors"

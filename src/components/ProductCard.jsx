@@ -1,14 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { Heart, MessageCircle } from "lucide-react";
 import { GARDEN_INFO } from "@/data/maiData";
 
 export default function ProductCard({
   product,
-  onViewDetails,
   isWishlisted = false,
   onToggleWishlist,
 }) {
+  const detailHref = `/cay/${encodeURIComponent(product.code || product.id)}`;
+
   const statusLabel =
     product.status === "reserved"
       ? { text: "Đang có cọc", cls: "bg-amber-100 text-amber-800" }
@@ -19,20 +21,19 @@ export default function ProductCard({
   return (
     <div className="bg-white rounded-xl border border-stone-200 hover:border-stone-300 transition-colors flex flex-col h-full overflow-hidden">
       {/* Image */}
-      <div
-        className="relative aspect-[4/3] bg-stone-100 overflow-hidden cursor-pointer"
-        onClick={() => onViewDetails(product)}
-      >
-        <img
-          src={product.image}
-          alt={product.name}
-          className="w-full h-full object-cover"
-          loading="lazy"
-        />
+      <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+        <Link href={detailHref} className="block w-full h-full">
+          <img
+            src={product.image}
+            alt={product.name}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
+        </Link>
 
         {statusLabel && (
           <span
-            className={`absolute top-2 left-2 text-[11px] font-medium px-2 py-0.5 rounded ${statusLabel.cls}`}
+            className={`absolute top-2 left-2 text-[11px] font-medium px-2 py-0.5 rounded pointer-events-none ${statusLabel.cls}`}
           >
             {statusLabel.text}
           </span>
@@ -62,12 +63,12 @@ export default function ProductCard({
             {product.code}
             {product.height ? ` · Cao ${product.height}` : ""}
           </p>
-          <h3
-            onClick={() => onViewDetails(product)}
-            className="text-sm sm:text-[15px] font-semibold text-stone-900 hover:text-amber-700 line-clamp-2 cursor-pointer leading-snug"
+          <Link
+            href={detailHref}
+            className="block text-sm sm:text-[15px] font-semibold text-stone-900 hover:text-amber-700 line-clamp-2 leading-snug"
           >
             {product.name}
-          </h3>
+          </Link>
           {product.age && (
             <p className="text-xs text-stone-500 mt-1 truncate">
               {product.age}
@@ -83,12 +84,12 @@ export default function ProductCard({
           </div>
 
           <div className="grid grid-cols-2 gap-1.5">
-            <button
-              onClick={() => onViewDetails(product)}
-              className="w-full py-2 px-2 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-medium transition-colors"
+            <Link
+              href={detailHref}
+              className="w-full py-2 px-2 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-medium text-center transition-colors"
             >
               Xem chi tiết
-            </button>
+            </Link>
             <a
               href={`${GARDEN_INFO.zaloUrl}?text=${encodeURIComponent(
                 `Chào Nhà Vườn, tôi muốn hỏi mua cây mai mã ${product.code}: ${product.name}`
