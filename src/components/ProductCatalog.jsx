@@ -37,7 +37,7 @@ export default function ProductCatalog({
   const statusOptions = [
     { id: "all", label: "Tất cả trạng thái" },
     { id: "in_stock", label: "Còn hàng" },
-    { id: "reserved", label: "Đang có cọc" },
+    { id: "reserved", label: "Đang cọc" },
     { id: "sold", label: "Đã bán" },
   ];
 
@@ -126,58 +126,72 @@ export default function ProductCatalog({
     searchQuery.trim() !== "";
 
   return (
-    <section id="products" className="py-10 sm:py-14 bg-[#FAF9F6]">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        {/* Header & Category Tabs */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
-          <div>
-            <h2 className="text-xl sm:text-2xl font-bold text-stone-900">
-              Danh sách cây mai
-            </h2>
-            <p className="text-sm text-stone-500 mt-1">
-              {filteredProducts.length} sản phẩm · Lướt sang phải để xem thêm
-            </p>
-          </div>
+    <section id="products" className="py-6 sm:py-8 bg-[#F5F5F5]">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5 space-y-4">
+        {/* Category Tabs + Scroll Controls */}
+        <div className="bg-white rounded-md border border-gray-200 px-3 sm:px-4">
+          <div className="flex items-center justify-between gap-3 border-b border-gray-100">
+            <div className="flex items-center gap-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {CATEGORIES.map((cat) => {
+                const isActive = selectedCategory === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      setSelectedCategory(cat.id);
+                      if (sliderRef.current) {
+                        sliderRef.current.scrollTo({ left: 0, behavior: "smooth" });
+                      }
+                    }}
+                    className={`py-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors ${
+                      isActive
+                        ? "border-green-800 text-green-900"
+                        : "border-transparent text-gray-600 hover:text-gray-900"
+                    }`}
+                  >
+                    {cat.name} ({getCategoryCount(cat.id)})
+                  </button>
+                );
+              })}
+            </div>
 
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {CATEGORIES.map((cat) => {
-              const isActive = selectedCategory === cat.id;
-              return (
+            {filteredProducts.length > 0 && (
+              <div className="hidden sm:flex items-center gap-1 shrink-0">
                 <button
-                  key={cat.id}
-                  onClick={() => {
-                    setSelectedCategory(cat.id);
-                    if (sliderRef.current) sliderRef.current.scrollTo({ left: 0, behavior: "smooth" });
-                  }}
-                  className={`px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap transition-colors ${
-                    isActive
-                      ? "bg-stone-900 text-white"
-                      : "bg-white text-stone-700 border border-stone-200 hover:bg-stone-50"
-                  }`}
+                  type="button"
+                  onClick={() => scrollSlider("left")}
+                  aria-label="Lướt sang trái"
+                  className="w-7 h-7 rounded border border-gray-200 hover:bg-gray-50 text-gray-700 flex items-center justify-center"
                 >
-                  {cat.name} ({getCategoryCount(cat.id)})
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
-              );
-            })}
+                <button
+                  type="button"
+                  onClick={() => scrollSlider("right")}
+                  aria-label="Lướt sang phải"
+                  className="w-7 h-7 rounded border border-gray-200 hover:bg-gray-50 text-gray-700 flex items-center justify-center"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
-        </div>
 
-        {/* Search & Filters */}
-        <div className="bg-white rounded-xl border border-stone-200 p-3 sm:p-4 mb-6">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5">
+          {/* Search & Filters */}
+          <div className="py-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2">
             <div className="sm:col-span-2 lg:col-span-5 relative">
-              <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Tìm tên cây, mã cây..."
-                className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400 text-stone-900"
+                className="w-full pl-9 pr-8 py-2 text-sm bg-gray-50 focus:bg-white border border-gray-200 rounded focus:outline-none focus:border-gray-400 text-gray-900"
               />
               {searchQuery && (
                 <button
                   onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -188,7 +202,7 @@ export default function ProductCatalog({
               <select
                 value={priceFilter}
                 onChange={(e) => setPriceFilter(e.target.value)}
-                className="w-full py-2 px-3 pr-8 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400 text-stone-700 appearance-none cursor-pointer"
+                className="w-full py-2 px-3 pr-8 text-sm bg-gray-50 border border-gray-200 rounded focus:outline-none focus:border-gray-400 text-gray-700 appearance-none cursor-pointer"
               >
                 {priceOptions.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -196,14 +210,14 @@ export default function ProductCatalog({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-stone-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             <div className="lg:col-span-2 relative">
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full py-2 px-3 pr-8 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400 text-stone-700 appearance-none cursor-pointer"
+                className="w-full py-2 px-3 pr-8 text-sm bg-gray-50 border border-gray-200 rounded focus:outline-none focus:border-gray-400 text-gray-700 appearance-none cursor-pointer"
               >
                 {statusOptions.map((opt) => (
                   <option key={opt.id} value={opt.id}>
@@ -211,30 +225,30 @@ export default function ProductCatalog({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="w-4 h-4 text-stone-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             <div className="lg:col-span-2 relative">
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                className="w-full py-2 px-3 pr-8 text-sm bg-white border border-stone-200 rounded-lg focus:outline-none focus:border-stone-400 text-stone-700 appearance-none cursor-pointer"
+                className="w-full py-2 px-3 pr-8 text-sm bg-gray-50 border border-gray-200 rounded focus:outline-none focus:border-gray-400 text-gray-700 appearance-none cursor-pointer"
               >
-                <option value="featured">Mặc định</option>
+                <option value="featured">Sắp xếp: Mặc định</option>
                 <option value="price-asc">Giá thấp đến cao</option>
                 <option value="price-desc">Giá cao đến thấp</option>
                 <option value="age-desc">Tuổi cây cao nhất</option>
               </select>
-              <ChevronDown className="w-4 h-4 text-stone-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-4 h-4 text-gray-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
           </div>
 
           {hasActiveFilter && (
-            <div className="mt-3 pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs text-stone-500">
-              <span>Đang lọc {filteredProducts.length} kết quả</span>
+            <div className="pb-3 flex items-center justify-between text-xs text-gray-500">
+              <span>{filteredProducts.length} kết quả</span>
               <button
                 onClick={resetFilters}
-                className="inline-flex items-center gap-1 text-amber-700 font-medium hover:underline"
+                className="inline-flex items-center gap-1 text-green-800 font-medium hover:underline"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Xóa bộ lọc
@@ -245,83 +259,56 @@ export default function ProductCatalog({
 
         {/* 2-Row Horizontal Product Slider */}
         {isLoading ? (
-          <div className="grid grid-rows-2 grid-flow-col auto-cols-[68%] sm:auto-cols-[44%] md:auto-cols-[31%] lg:auto-cols-[23.8%] gap-3 sm:gap-4 overflow-x-auto pb-3">
+          <div className="grid grid-rows-2 grid-flow-col auto-cols-[62%] sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-[24%] gap-3 overflow-x-auto pb-2">
             {[...Array(8)].map((_, i) => (
               <div
                 key={i}
-                className="bg-white rounded-xl border border-stone-200 overflow-hidden animate-pulse"
+                className="bg-white rounded-md border border-gray-200 overflow-hidden animate-pulse"
               >
-                <div className="aspect-[4/3] bg-stone-200" />
-                <div className="p-4 space-y-2.5">
-                  <div className="h-3 bg-stone-200 rounded w-1/3" />
-                  <div className="h-4 bg-stone-200 rounded w-5/6" />
-                  <div className="h-4 bg-stone-100 rounded w-1/2" />
+                <div className="aspect-square bg-gray-200" />
+                <div className="p-3 space-y-2">
+                  <div className="h-3 bg-gray-200 rounded w-1/3" />
+                  <div className="h-4 bg-gray-200 rounded w-5/6" />
+                  <div className="h-4 bg-gray-100 rounded w-1/2" />
                 </div>
               </div>
             ))}
           </div>
         ) : filteredProducts.length > 0 ? (
-          <div>
-            {/* Scroll Controls */}
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-stone-500">
-                Vuốt ngang hoặc bấm mũi tên để xem thêm cây
-              </span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => scrollSlider("left")}
-                  aria-label="Lướt sang trái"
-                  className="w-8 h-8 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 flex items-center justify-center transition-colors"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollSlider("right")}
-                  aria-label="Lướt sang phải"
-                  className="w-8 h-8 rounded-lg bg-white border border-stone-200 hover:bg-stone-50 text-stone-700 flex items-center justify-center transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
+          <div
+            ref={sliderRef}
+            className={`grid ${
+              filteredProducts.length > 1 ? "grid-rows-2" : "grid-rows-1"
+            } grid-flow-col auto-cols-[62%] sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-[24%] gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth`}
+          >
+            {filteredProducts.map((product) => (
+              <div key={product.id} className="snap-start h-full">
+                <ProductCard
+                  product={product}
+                  onViewDetails={onViewDetails}
+                  isWishlisted={wishlist.includes(product.id)}
+                  onToggleWishlist={onToggleWishlist}
+                />
               </div>
-            </div>
-
-            <div
-              ref={sliderRef}
-              className={`grid ${
-                filteredProducts.length > 1 ? "grid-rows-2" : "grid-rows-1"
-              } grid-flow-col auto-cols-[68%] sm:auto-cols-[44%] md:auto-cols-[31%] lg:auto-cols-[23.8%] gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-3 scroll-smooth`}
-            >
-              {filteredProducts.map((product) => (
-                <div key={product.id} className="snap-start h-full">
-                  <ProductCard
-                    product={product}
-                    onViewDetails={onViewDetails}
-                    isWishlisted={wishlist.includes(product.id)}
-                    onToggleWishlist={onToggleWishlist}
-                  />
-                </div>
-              ))}
-            </div>
+            ))}
           </div>
         ) : (
-          <div className="bg-white rounded-xl p-10 text-center max-w-md mx-auto border border-stone-200">
-            <h3 className="text-base font-semibold text-stone-900 mb-1.5">
+          <div className="bg-white rounded-md p-8 text-center border border-gray-200">
+            <p className="text-sm font-medium text-gray-900 mb-1">
               {products.length === 0
                 ? "Chưa có sản phẩm nào"
                 : "Không tìm thấy cây phù hợp"}
-            </h3>
-            <p className="text-sm text-stone-500 mb-5">
+            </p>
+            <p className="text-xs text-gray-500 mb-4">
               {products.length === 0
-                ? "Nhà vườn đang cập nhật cây mới. Bạn có thể nhắn Zalo để xem cây trực tiếp tại vườn."
-                : "Thử thay đổi bộ lọc hoặc nhắn Zalo để nhà vườn tìm cây đúng ý bạn."}
+                ? "Nhà vườn đang cập nhật cây mới. Bạn có thể nhắn Zalo để xem cây trực tiếp."
+                : "Thử thay đổi bộ lọc hoặc nhắn Zalo cho nhà vườn."}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
               {products.length > 0 && (
                 <button
                   onClick={resetFilters}
-                  className="px-4 py-2 rounded-lg border border-stone-300 hover:bg-stone-50 text-stone-800 text-sm font-medium"
+                  className="px-3.5 py-2 rounded border border-gray-300 hover:bg-gray-50 text-gray-800 text-xs font-medium"
                 >
                   Đặt lại bộ lọc
                 </button>
@@ -330,9 +317,9 @@ export default function ProductCatalog({
                 href={GARDEN_INFO.zaloUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-4 py-2 rounded-lg bg-[#0068FF] hover:bg-[#0057d6] text-white text-sm font-medium"
+                className="px-3.5 py-2 rounded bg-[#0068FF] hover:bg-[#0057d6] text-white text-xs font-medium"
               >
-                Nhắn Zalo nhà vườn
+                Nhắn Zalo
               </a>
             </div>
           </div>

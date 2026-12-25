@@ -13,15 +13,15 @@ export default function ProductCard({
 
   const statusLabel =
     product.status === "reserved"
-      ? { text: "Đang có cọc", cls: "bg-amber-100 text-amber-800" }
+      ? { text: "Đang cọc", cls: "bg-amber-600 text-white" }
       : product.status === "sold"
-        ? { text: "Đã bán", cls: "bg-stone-200 text-stone-700" }
+        ? { text: "Đã bán", cls: "bg-gray-700 text-white" }
         : null;
 
   return (
-    <div className="bg-white rounded-xl border border-stone-200 hover:border-stone-300 transition-colors flex flex-col h-full overflow-hidden">
+    <div className="bg-white rounded-md border border-gray-200 hover:border-gray-300 transition-colors flex flex-col h-full overflow-hidden">
       {/* Image */}
-      <div className="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+      <div className="relative aspect-square bg-gray-100 overflow-hidden">
         <Link href={detailHref} className="block w-full h-full">
           <img
             src={product.image}
@@ -33,7 +33,7 @@ export default function ProductCard({
 
         {statusLabel && (
           <span
-            className={`absolute top-2 left-2 text-[11px] font-medium px-2 py-0.5 rounded pointer-events-none ${statusLabel.cls}`}
+            className={`absolute top-2 left-2 text-[11px] font-medium px-2 py-0.5 rounded-sm pointer-events-none ${statusLabel.cls}`}
           >
             {statusLabel.text}
           </span>
@@ -44,51 +44,44 @@ export default function ProductCard({
             e.stopPropagation();
             onToggleWishlist(product);
           }}
-          className={`absolute top-2 right-2 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+          className={`absolute top-2 right-2 w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
             isWishlisted
-              ? "bg-rose-500 text-white"
-              : "bg-white/90 text-stone-600 hover:text-rose-500"
+              ? "bg-red-500 text-white"
+              : "bg-white/90 text-gray-500 hover:text-red-500"
           }`}
           title={isWishlisted ? "Bỏ lưu" : "Lưu cây"}
           aria-label="Lưu cây"
         >
-          <Heart className={`w-4 h-4 ${isWishlisted ? "fill-white" : ""}`} />
+          <Heart className={`w-3.5 h-3.5 ${isWishlisted ? "fill-white" : ""}`} />
         </button>
       </div>
 
       {/* Content */}
-      <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-2">
         <div>
-          <p className="text-[11px] text-stone-400 font-medium mb-1">
+          <p className="text-[11px] text-gray-400 mb-0.5">
             {product.code}
             {product.height ? ` · Cao ${product.height}` : ""}
           </p>
           <Link
             href={detailHref}
-            className="block text-sm sm:text-[15px] font-semibold text-stone-900 hover:text-amber-700 line-clamp-2 leading-snug"
+            className="block text-sm font-medium text-gray-900 hover:text-green-800 line-clamp-2 leading-snug"
           >
             {product.name}
           </Link>
-          {product.age && (
-            <p className="text-xs text-stone-500 mt-1 truncate">
-              {product.age}
-            </p>
-          )}
         </div>
 
-        <div className="pt-2.5 border-t border-stone-100 space-y-2.5">
-          <div>
-            <span className="text-sm sm:text-base font-bold text-amber-700">
-              {product.priceFormatted}
-            </span>
-          </div>
+        <div className="space-y-2 pt-1">
+          <p className="text-sm sm:text-base font-bold text-red-600">
+            {product.priceFormatted}
+          </p>
 
           <div className="grid grid-cols-2 gap-1.5">
             <Link
               href={detailHref}
-              className="w-full py-2 px-2 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-medium text-center transition-colors"
+              className="w-full py-1.5 px-2 rounded border border-gray-300 hover:bg-gray-50 text-gray-700 text-xs font-medium text-center transition-colors"
             >
-              Xem chi tiết
+              Xem cây
             </Link>
             <a
               href={`${GARDEN_INFO.zaloUrl}?text=${encodeURIComponent(
@@ -96,10 +89,10 @@ export default function ProductCard({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full inline-flex items-center justify-center gap-1 py-2 px-2 rounded-lg bg-[#0068FF] hover:bg-[#0057d6] text-white text-xs font-medium transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1 py-1.5 px-2 rounded bg-[#0068FF] hover:bg-[#0057d6] text-white text-xs font-medium transition-colors"
             >
               <MessageCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>Mua Zalo</span>
+              <span>Zalo</span>
             </a>
           </div>
         </div>

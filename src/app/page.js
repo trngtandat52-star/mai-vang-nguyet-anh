@@ -90,7 +90,7 @@ export default function Home() {
   };
 
   return (
-    <main className="min-h-screen flex flex-col bg-[#FAF8F5] text-stone-900 selection:bg-amber-400 selection:text-amber-950 font-sans">
+    <main className="min-h-screen flex flex-col bg-[#F5F5F5] text-gray-900 font-sans">
       {/* Fixed/Sticky Header */}
       <Header
         wishlistCount={wishlist.length}

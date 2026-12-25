@@ -5,72 +5,63 @@ import { MapPin, Phone, MessageCircle, ExternalLink } from "lucide-react";
 
 export default function ContactSection() {
   return (
-    <section id="contact" className="py-10 sm:py-14 bg-white border-t border-stone-200">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <h2 className="text-xl sm:text-2xl font-bold text-stone-900 mb-6">
-          Liên hệ nhà vườn
+    <section id="contact" className="py-8 sm:py-10 bg-[#F5F5F5] border-t border-gray-200">
+      <div className="max-w-6xl mx-auto px-3 sm:px-5">
+        <h2 className="text-lg font-bold text-gray-900 mb-4">
+          Địa chỉ & Liên hệ
         </h2>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 bg-[#FAF9F6] rounded-xl p-5 border border-stone-200 space-y-4">
-            <div className="flex items-start gap-3">
-              <MapPin className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          <div className="lg:col-span-5 bg-white rounded-md p-4 sm:p-5 border border-gray-200 space-y-3.5 text-sm">
+            <div className="flex items-start gap-2.5">
+              <MapPin className="w-4 h-4 text-green-800 shrink-0 mt-0.5" />
               <div>
-                <p className="text-xs text-stone-500">Địa chỉ</p>
-                <p className="text-sm font-medium text-stone-900 mt-0.5">
+                <p className="font-medium text-gray-900">
                   {GARDEN_INFO.address} – Chợ Lách, Bến Tre
                 </p>
-                <p className="text-xs text-stone-500 mt-0.5">
+                <p className="text-xs text-gray-500 mt-0.5">
                   {GARDEN_INFO.operatingHours}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-start gap-3">
-              <Phone className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs text-stone-500">Điện thoại</p>
-                <a
-                  href={`tel:${GARDEN_INFO.hotlineRaw}`}
-                  className="text-base font-bold text-stone-900 hover:text-amber-700 block mt-0.5"
-                >
-                  {GARDEN_INFO.hotline}
-                </a>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <Phone className="w-4 h-4 text-green-800 shrink-0" />
+              <a
+                href={`tel:${GARDEN_INFO.hotlineRaw}`}
+                className="font-bold text-gray-900 hover:text-green-800"
+              >
+                {GARDEN_INFO.hotline}
+              </a>
             </div>
 
-            <div className="flex items-start gap-3">
-              <MessageCircle className="w-5 h-5 text-[#0068FF] shrink-0 mt-0.5" />
-              <div>
-                <p className="text-xs text-stone-500">Zalo xem cây trực tiếp</p>
-                <a
-                  href={GARDEN_INFO.zaloUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-medium text-[#0068FF] hover:underline block mt-0.5"
-                >
-                  zalo.me/{GARDEN_INFO.hotlineRaw}
-                </a>
-              </div>
+            <div className="flex items-center gap-2.5">
+              <MessageCircle className="w-4 h-4 text-[#0068FF] shrink-0" />
+              <a
+                href={GARDEN_INFO.zaloUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-[#0068FF] hover:underline"
+              >
+                Zalo: {GARDEN_INFO.hotline}
+              </a>
             </div>
           </div>
 
-          <div className="lg:col-span-7 bg-white rounded-xl border border-stone-200 overflow-hidden">
-            <div className="px-4 py-3 border-b border-stone-200 flex items-center justify-between">
-              <span className="text-sm font-medium text-stone-800">
-                Bản đồ chỉ đường
-              </span>
+          <div className="lg:col-span-7 bg-white rounded-md border border-gray-200 overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-gray-200 flex items-center justify-between text-xs">
+              <span className="font-medium text-gray-800">Bản đồ đến vườn</span>
               <a
                 href="https://maps.google.com/?q=V%C6%B0%E1%BB%9Dn+Mai+Nguy%E1%BB%87t+%C3%81nh"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-xs font-medium text-[#0068FF] hover:underline inline-flex items-center gap-1"
+                className="font-medium text-[#0068FF] hover:underline inline-flex items-center gap-1"
               >
                 <span>Mở Google Maps</span>
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
-            <div className="aspect-[16/9] bg-stone-100">
+            <div className="aspect-[16/9] bg-gray-100">
               <iframe
                 title="Bản đồ Vườn Mai Nguyệt Ánh"
                 width="100%"
