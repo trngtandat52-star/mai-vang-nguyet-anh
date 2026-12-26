@@ -22,13 +22,14 @@ export default function Footer() {
           </a>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-3">
           <Link
             href="/admin"
-            className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-900"
+            aria-label="Quản trị"
+            title="Quản trị"
+            className="text-gray-400 hover:text-gray-700 p-1"
           >
             <Lock className="w-3.5 h-3.5" />
-            <span>Quản trị</span>
           </Link>
           <button
             onClick={scrollToTop}

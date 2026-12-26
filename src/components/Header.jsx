@@ -1,12 +1,32 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { GARDEN_INFO } from "@/data/maiData";
-import { Phone, MessageCircle, Menu, X, Heart, Lock } from "lucide-react";
+import {
+  Phone,
+  MessageCircle,
+  Menu,
+  X,
+  Heart,
+  Lock,
+  MoreVertical,
+} from "lucide-react";
 
 export default function Header({ wishlistCount = 0, onOpenWishlist }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false);
+  const adminMenuRef = useRef(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (adminMenuRef.current && !adminMenuRef.current.contains(e.target)) {
+        setAdminMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
 
   const navLinks = [
     { name: "Cây mai", href: "#products" },
@@ -42,7 +62,7 @@ export default function Header({ wishlistCount = 0, onOpenWishlist }) {
           </nav>
 
           {/* Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <button
               onClick={onOpenWishlist}
               className="relative p-2 rounded text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors"
@@ -75,14 +95,31 @@ export default function Header({ wishlistCount = 0, onOpenWishlist }) {
               <span className="hidden sm:inline">{GARDEN_INFO.hotline}</span>
             </a>
 
-            <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-gray-900 px-2.5 py-1.5 rounded border border-gray-300 hover:bg-gray-50 transition-colors"
-              title="Đăng nhập quản trị"
-            >
-              <Lock className="w-3.5 h-3.5" />
-              <span>Quản trị</span>
-            </Link>
+            {/* Subtle dropdown icon for Admin */}
+            <div className="relative" ref={adminMenuRef}>
+              <button
+                type="button"
+                onClick={() => setAdminMenuOpen((prev) => !prev)}
+                className="p-2 rounded text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
+                aria-label="Tùy chọn"
+                title="Tùy chọn"
+              >
+                <MoreVertical className="w-4 h-4" />
+              </button>
+
+              {adminMenuOpen && (
+                <div className="absolute right-0 mt-1.5 w-44 bg-white border border-gray-200 rounded-md shadow-md py-1 z-50">
+                  <Link
+                    href="/admin"
+                    onClick={() => setAdminMenuOpen(false)}
+                    className="flex items-center gap-2 px-3 py-2 text-xs font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900"
+                  >
+                    <Lock className="w-3.5 h-3.5 text-gray-500" />
+                    <span>Đăng nhập quản trị</span>
+                  </Link>
+                </div>
+              )}
+            </div>
 
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -108,14 +145,6 @@ export default function Header({ wishlistCount = 0, onOpenWishlist }) {
               {link.name}
             </a>
           ))}
-          <Link
-            href="/admin"
-            onClick={() => setMobileMenuOpen(false)}
-            className="flex items-center gap-1.5 py-2 text-sm font-medium text-gray-700 hover:text-green-800"
-          >
-            <Lock className="w-4 h-4" />
-            <span>Đăng nhập quản trị</span>
-          </Link>
           <div className="pt-2 mt-2 border-t border-gray-100 grid grid-cols-2 gap-2">
             <a
               href={GARDEN_INFO.zaloUrl}
