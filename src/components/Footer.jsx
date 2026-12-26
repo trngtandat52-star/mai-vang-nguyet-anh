@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { GARDEN_INFO } from "@/data/maiData";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Lock } from "lucide-react";
 
 export default function Footer() {
   const scrollToTop = () => {
@@ -21,13 +22,22 @@ export default function Footer() {
           </a>
         </div>
 
-        <button
-          onClick={scrollToTop}
-          className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-900"
-        >
-          <span>Lên đầu trang</span>
-          <ArrowUp className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-4">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-900"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>Quản trị</span>
+          </Link>
+          <button
+            onClick={scrollToTop}
+            className="inline-flex items-center gap-1 text-gray-500 hover:text-gray-900"
+          >
+            <span>Lên đầu trang</span>
+            <ArrowUp className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
     </footer>
   );

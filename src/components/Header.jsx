@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { GARDEN_INFO } from "@/data/maiData";
-import { Phone, MessageCircle, Menu, X, Heart } from "lucide-react";
+import { Phone, MessageCircle, Menu, X, Heart, Lock } from "lucide-react";
 
 export default function Header({ wishlistCount = 0, onOpenWishlist }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -74,6 +75,15 @@ export default function Header({ wishlistCount = 0, onOpenWishlist }) {
               <span className="hidden sm:inline">{GARDEN_INFO.hotline}</span>
             </a>
 
+            <Link
+              href="/admin"
+              className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-gray-600 hover:text-gray-900 px-2.5 py-1.5 rounded border border-gray-300 hover:bg-gray-50 transition-colors"
+              title="Đăng nhập quản trị"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Quản trị</span>
+            </Link>
+
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="md:hidden p-2 rounded text-gray-700 hover:bg-gray-100"
@@ -98,6 +108,14 @@ export default function Header({ wishlistCount = 0, onOpenWishlist }) {
               {link.name}
             </a>
           ))}
+          <Link
+            href="/admin"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex items-center gap-1.5 py-2 text-sm font-medium text-gray-700 hover:text-green-800"
+          >
+            <Lock className="w-4 h-4" />
+            <span>Đăng nhập quản trị</span>
+          </Link>
           <div className="pt-2 mt-2 border-t border-gray-100 grid grid-cols-2 gap-2">
             <a
               href={GARDEN_INFO.zaloUrl}
