@@ -278,7 +278,7 @@ export default function ProductCatalog({
           <div
             ref={sliderRef}
             className={`grid ${
-              filteredProducts.length > 1 ? "grid-rows-2" : "grid-rows-1"
+              filteredProducts.length > 4 ? "grid-rows-2" : "grid-rows-1"
             } grid-flow-col auto-cols-[62%] sm:auto-cols-[42%] md:auto-cols-[31%] lg:auto-cols-[24%] gap-3 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth`}
           >
             {filteredProducts.map((product) => (
