@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { GARDEN_INFO } from "@/data/maiData";
 import { checkAdminSession, loginAdmin } from "@/lib/adminClient";
+import { prepareImageForUpload } from "@/lib/imageUpload";
 import {
   ArrowLeft,
   Camera,
@@ -14,6 +15,7 @@ import {
   Loader2,
   Lock,
   AlertCircle,
+  X,
 } from "lucide-react";
 
 function getNowDateTimeLocal() {
@@ -54,6 +56,7 @@ function AddTreeForm() {
     depositTime: "",
     depositUntil: "",
     image: "",
+    gallery: [],
     description: "",
   });
 
@@ -85,6 +88,11 @@ function AddTreeForm() {
                 depositTime: found.depositTime || "",
                 depositUntil: found.depositUntil || "",
                 image: found.image || "",
+                gallery: Array.isArray(found.gallery)
+                  ? [...new Set([found.image, ...found.gallery].filter(Boolean))]
+                  : found.image
+                    ? [found.image]
+                    : [],
                 description: found.description || found.shortDesc || "",
               });
               return;
@@ -119,32 +127,69 @@ function AddTreeForm() {
     }
   };
 
-  const processImageFile = async (file) => {
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      alert("Vui lòng chọn tệp ảnh (JPG, PNG, WEBP).");
-      return;
-    }
+  const processImageFiles = async (fileList) => {
+    const files = Array.from(fileList || []).filter(Boolean);
+    if (files.length === 0) return;
 
     setIsUploading(true);
+    const uploadedUrls = [];
+    const errors = [];
+
     try {
-      const data = new FormData();
-      data.append("file", file);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: data,
-      });
-      const result = await res.json();
-      if (!res.ok || !result.success || !result.url) {
-        throw new Error(result.error || "Không tải được ảnh lên.");
+      for (const rawFile of files) {
+        try {
+          const prepared = await prepareImageForUpload(rawFile);
+          const data = new FormData();
+          data.append("file", prepared);
+          const res = await fetch("/api/upload", {
+            method: "POST",
+            body: data,
+          });
+          const result = await res.json();
+          if (!res.ok || !result.success || !result.url) {
+            throw new Error(result.error || "Không tải được ảnh lên.");
+          }
+          uploadedUrls.push(result.url);
+        } catch (err) {
+          errors.push(`${rawFile.name}: ${err.message || "Lỗi tải ảnh"}`);
+        }
       }
-      setFormData((prev) => ({ ...prev, image: result.url }));
-      showToast("Đã tải ảnh lên thành công.");
-    } catch (err) {
-      alert(err.message || "Không tải được ảnh lên.");
+
+      if (uploadedUrls.length > 0) {
+        setFormData((prev) => {
+          const nextGallery = [...new Set([...(prev.gallery || []), ...uploadedUrls])];
+          return {
+            ...prev,
+            image: prev.image || uploadedUrls[0],
+            gallery: nextGallery,
+          };
+        });
+        showToast(
+          uploadedUrls.length > 1
+            ? `Đã tải ${uploadedUrls.length} ảnh lên thành công.`
+            : "Đã tải ảnh lên thành công."
+        );
+      }
+
+      if (errors.length > 0) {
+        alert(errors.join("\n"));
+      }
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleRemoveGalleryImage = (urlToRemove) => {
+    setFormData((prev) => {
+      const nextGallery = (prev.gallery || []).filter((u) => u !== urlToRemove);
+      const nextImage =
+        prev.image === urlToRemove ? nextGallery[0] || "" : prev.image;
+      return {
+        ...prev,
+        image: nextImage,
+        gallery: nextGallery,
+      };
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -195,7 +240,12 @@ function AddTreeForm() {
             depositTime: formData.status === "reserved" ? formData.depositTime : "",
             depositUntil: formData.status === "reserved" ? formData.depositUntil : "",
             image: formData.image,
-            gallery: formData.image ? [formData.image] : [],
+            gallery:
+              formData.gallery && formData.gallery.length > 0
+                ? [...new Set([formData.image, ...formData.gallery].filter(Boolean))]
+                : formData.image
+                  ? [formData.image]
+                  : [],
             shortDesc: formData.description.trim() || formData.name.trim(),
             description: formData.description.trim() || formData.name.trim(),
           };
@@ -226,7 +276,12 @@ function AddTreeForm() {
         depositUntil: formData.status === "reserved" ? formData.depositUntil : "",
         featured: false,
         image: formData.image,
-        gallery: formData.image ? [formData.image] : [],
+        gallery:
+          formData.gallery && formData.gallery.length > 0
+            ? [...new Set([formData.image, ...formData.gallery].filter(Boolean))]
+            : formData.image
+              ? [formData.image]
+              : [],
         shortDesc: formData.description.trim() || formData.name.trim(),
         description: formData.description.trim() || formData.name.trim(),
         fengShui: "",
@@ -379,6 +434,47 @@ function AddTreeForm() {
               )}
             </div>
 
+            {formData.gallery && formData.gallery.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-[11px] text-stone-500">
+                  Ảnh đã tải ({formData.gallery.length}) — bấm để chọn làm ảnh chính:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {formData.gallery.map((url) => (
+                    <div
+                      key={url}
+                      className={`relative w-14 h-14 rounded-lg overflow-hidden border-2 ${
+                        formData.image === url
+                          ? "border-stone-900"
+                          : "border-stone-200"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setFormData((prev) => ({ ...prev, image: url }))}
+                        className="w-full h-full block"
+                        title="Đặt làm ảnh chính"
+                      >
+                        <img
+                          src={url}
+                          alt="Ảnh cây"
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveGalleryImage(url)}
+                        aria-label="Xóa ảnh"
+                        className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-rose-600"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Image Source Tabs */}
             <div className="grid grid-cols-2 gap-1 p-1 bg-stone-100 rounded-lg text-xs font-medium">
               {[
@@ -406,8 +502,12 @@ function AddTreeForm() {
                   ref={fileInputRef}
                   type="file"
                   accept="image/*"
+                  multiple
                   className="hidden"
-                  onChange={(e) => processImageFile(e.target.files?.[0])}
+                  onChange={(e) => {
+                    processImageFiles(e.target.files);
+                    e.target.value = "";
+                  }}
                 />
                 <input
                   ref={cameraInputRef}
@@ -415,7 +515,10 @@ function AddTreeForm() {
                   accept="image/*"
                   capture="environment"
                   className="hidden"
-                  onChange={(e) => processImageFile(e.target.files?.[0])}
+                  onChange={(e) => {
+                    processImageFiles(e.target.files);
+                    e.target.value = "";
+                  }}
                 />
 
                 <div className="grid grid-cols-2 gap-2">
@@ -430,7 +533,7 @@ function AddTreeForm() {
                     ) : (
                       <UploadCloud className="w-4 h-4" />
                     )}
-                    <span>{isUploading ? "Đang tải..." : "Chọn từ máy"}</span>
+                    <span>{isUploading ? "Đang tải..." : "Chọn ảnh (nhiều)"}</span>
                   </button>
 
                   <button
@@ -444,7 +547,7 @@ function AddTreeForm() {
                   </button>
                 </div>
                 <p className="text-[11px] text-stone-500">
-                  Hỗ trợ JPG, PNG, WEBP (tối đa 4 MB).
+                  Hỗ trợ mọi định dạng ảnh, chọn nhiều ảnh cùng lúc và tự tối ưu dung lượng.
                 </p>
               </div>
             )}

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { checkAdminSession, loginAdmin, logoutAdmin } from "@/lib/adminClient";
+import { prepareImageForUpload } from "@/lib/imageUpload";
 import {
   ArrowLeft,
   Upload,
@@ -121,8 +122,9 @@ export default function UpHinhPage() {
 
   // ── Upload single file ────────────────────────────────────────────
   const uploadFile = async (file) => {
+    const prepared = await prepareImageForUpload(file);
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", prepared);
     const res = await fetch("/api/upload", { method: "POST", body: formData });
     const data = await res.json();
     if (!res.ok || !data.success) {
@@ -133,9 +135,9 @@ export default function UpHinhPage() {
 
   const handleFiles = async (files) => {
     if (!files || files.length === 0) return;
-    const fileArr = Array.from(files).filter((f) => f.type.startsWith("image/"));
+    const fileArr = Array.from(files).filter(Boolean);
     if (fileArr.length === 0) {
-      showToast("Vui lòng chọn file ảnh hợp lệ (jpg, png, webp...).");
+      showToast("Vui lòng chọn file ảnh.");
       return;
     }
 

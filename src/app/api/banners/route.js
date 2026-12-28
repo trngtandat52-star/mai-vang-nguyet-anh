@@ -31,11 +31,33 @@ const DEFAULT_BANNERS = [
 
 const IMAGE_TYPES = {
   "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/pjpeg": ".jpg",
+  "image/jfif": ".jpg",
   "image/png": ".png",
   "image/webp": ".webp",
   "image/gif": ".gif",
 };
 const MAX_FILE_SIZE = 4 * 1024 * 1024;
+
+function resolveBannerImageMeta(file) {
+  const rawType = (file.type || "").toLowerCase();
+  if (IMAGE_TYPES[rawType]) {
+    const ext = IMAGE_TYPES[rawType];
+    return { ext, contentType: ext === ".jpg" ? "image/jpeg" : rawType };
+  }
+  const fileExt = path.extname(file.name || "").toLowerCase();
+  if ([".jpg", ".jpeg", ".jfif"].includes(fileExt)) {
+    return { ext: ".jpg", contentType: "image/jpeg" };
+  }
+  if (fileExt === ".png") return { ext: ".png", contentType: "image/png" };
+  if (fileExt === ".webp") return { ext: ".webp", contentType: "image/webp" };
+  if (fileExt === ".gif") return { ext: ".gif", contentType: "image/gif" };
+  if (rawType.startsWith("image/")) {
+    return { ext: ".jpg", contentType: "image/jpeg" };
+  }
+  return null;
+}
 const localBannersFile = path.join(process.cwd(), "src", "data", "banners.json");
 
 function isLocalMode() {
@@ -155,20 +177,21 @@ export async function POST(request) {
         { status: 400 }
       );
     }
-    if (!file || typeof file === "string" || !IMAGE_TYPES[file.type]) {
+    const meta = file && typeof file !== "string" ? resolveBannerImageMeta(file) : null;
+    if (!meta) {
       return NextResponse.json(
-        { success: false, error: "Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF." },
+        { success: false, error: "Tệp tải lên không phải là hình ảnh hợp lệ." },
         { status: 400 }
       );
     }
     if (file.size === 0 || file.size > MAX_FILE_SIZE) {
       return NextResponse.json(
-        { success: false, error: "Ảnh phải có dung lượng tối đa 4 MB." },
+        { success: false, error: "Ảnh sau khi nén vẫn lớn hơn 4 MB. Vui lòng thử ảnh khác." },
         { status: 413 }
       );
     }
 
-    const ext = IMAGE_TYPES[file.type];
+    const ext = meta.ext;
     const buffer = Buffer.from(await file.arrayBuffer());
 
     if (isLocalMode()) {
@@ -204,7 +227,7 @@ export async function POST(request) {
       {
         method: "POST",
         headers: {
-          "Content-Type": file.type,
+          "Content-Type": meta.contentType,
           "x-upsert": "true",
         },
         body: buffer,

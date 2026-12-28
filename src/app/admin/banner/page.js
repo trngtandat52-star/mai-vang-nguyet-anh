@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { GARDEN_INFO } from "@/data/maiData";
 import { checkAdminSession, loginAdmin } from "@/lib/adminClient";
+import { prepareImageForUpload } from "@/lib/imageUpload";
 import {
   ArrowLeft,
   UploadCloud,
@@ -62,16 +63,13 @@ export default function AdminBannerPage() {
 
   const handleUploadBanner = async (slot, file) => {
     if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      alert("Vui lòng chọn tệp ảnh (JPG, PNG, WEBP).");
-      return;
-    }
 
     setBusySlot(slot);
     try {
+      const prepared = await prepareImageForUpload(file);
       const formData = new FormData();
       formData.append("slot", String(slot));
-      formData.append("file", file);
+      formData.append("file", prepared);
 
       const res = await fetch("/api/banners", {
         method: "POST",
@@ -211,7 +209,7 @@ export default function AdminBannerPage() {
             3 ảnh bìa đầu trang chủ
           </h2>
           <p className="text-xs sm:text-sm text-stone-500 mt-1">
-            Nên dùng ảnh ngang (tỉ lệ 16:10, tối đa 4 MB) để hiển thị đẹp nhất trên cả máy tính và điện thoại.
+            Nên dùng ảnh ngang (tỉ lệ 16:10). Hỗ trợ mọi định dạng ảnh, tự động tối ưu dung lượng khi tải lên.
           </p>
         </div>
 
